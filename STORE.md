@@ -10,11 +10,11 @@ Docent gives desktop YouTube a minimal layout for browsing and watching videos. 
 
 ### Storage
 
-Docent uses `chrome.storage.local` to remember whether its layout is enabled, whether transcript auto-scroll is enabled, whether YouTube's Dislike button is shown, and whether player speed and resolution controls cycle through options on click. These preferences apply across YouTube tabs in the same Chrome profile and remain after the browser restarts. Page content is not saved in extension storage.
+Docent uses `chrome.storage.local` to remember whether its layout is enabled, whether transcript auto-scroll is enabled, whether YouTube's Dislike button is shown, whether player speed and resolution controls cycle through options on click, whether Shorts appear on Home, the theme, what the side panel opens on, the mini player's style, and whether theater mode carries over to the next video. These preferences apply across YouTube tabs in the same Chrome profile and remain after the browser restarts. Page content is not saved in extension storage.
 
 ### YouTube site access
 
-Docent needs access to `https://www.youtube.com/*` to restyle YouTube pages, add navigation and player controls, and manage the shared panel column. It uses the current page address, native page and player state, YouTube's guide data, and the signed-in viewer's YouTube history page for these features. It does not run on other websites.
+Docent needs access to `https://www.youtube.com/*` to restyle YouTube pages, add navigation, player and mini player controls, and manage the shared panel column. It uses the current page address, native page and player state, YouTube's guide data, and the signed-in viewer's YouTube history page for these features. It does not run on other websites.
 
 This access comes from `content_scripts.matches` in the manifest. The only entry in `permissions` is `storage`; there is no separate `host_permissions` entry. Docent does not request Chrome's `history`, `tabs`, or `cookies` permissions.
 
@@ -38,9 +38,9 @@ Google requires disclosure of data handled locally, even when it is never sent t
 | Location | No | Docent does not request a location or use a location API. YouTube and its image providers receive ordinary network request information. |
 | Web history | Yes | The current YouTube page address and video identifier are used to keep the layout in step with navigation. While the viewer is signed in, the home page reads YouTube's own watch history page to show up to three partly watched videos. Docent does not read Chrome's history database or save a list of visited pages. |
 | User activity | Yes | Page-control clicks, the search keyboard shortcut, player events, focus, and transcript position are handled in the tab to operate the interface. Docent does not log clicks or keystrokes. |
-| Website content | Yes | YouTube guide data, watch history entries, channel image URLs, the watch page's data for live chat availability, native panel structure, transcript row state, and player information are used to display the interface. No copy is saved in extension storage. |
+| Website content | Yes | YouTube guide data, watch history entries, channel image URLs, the watch page's data for live chat availability, native panel structure, transcript row state, and player information, including the title, identifier and position of a video in the mini player, are used to display the interface. No copy is saved in extension storage. |
 
-The extension saves only its enabled, transcript auto-scroll, Dislike button, and cycle player options preferences in `chrome.storage.local`. They are not synced by Docent. Page data is used in tab memory. Cached guide data and the partly watched list can remain until the tab is closed or fully reloaded.
+The extension saves only its enabled, transcript auto-scroll, Dislike button, cycle player options, Shorts, theme, side panel, mini player, and theater preferences in `chrome.storage.local`. They are not synced by Docent. Page data is used in tab memory. Cached guide data and the partly watched list can remain until the tab is closed or fully reloaded.
 
 Requests to YouTube's guide service, history page and image URLs go through the existing browser session. Interactions with native YouTube features continue to use YouTube's services. The extension does not send a separate copy of page data or preferences to its maintainer.
 
@@ -62,10 +62,11 @@ Support: <https://github.com/Vedaant-Rajoo/docent/issues>
 
 ## Reviewer instructions
 
-1. Open desktop `https://www.youtube.com/` and choose YouTube's dark theme. Docent stays inactive in the light theme.
-2. Open a video. Use its native chapter or transcript control when available. The selected component occupies the shared column, under tabs for Up next, chapters, the transcript and comments. A live stream or a video with chat replay adds a chat tab. The player bar shows speed and resolution pickers and a picture-in-picture button.
-3. Open Docent settings from the account menu in the header. Change transcript auto-scroll, Show Dislike, or Cycle player options, then reload YouTube to confirm the setting is saved.
-4. Click Docent's Chrome toolbar button to disable or enable its layout across open YouTube tabs.
+1. Open desktop `https://www.youtube.com/` in YouTube's light or dark theme. Docent matches it.
+2. Open a video. Use its native chapter or transcript control when available. The selected component occupies the shared column, under tabs for chapters, the transcript, comments and Up next. The column is closed for a video without chapters; the button beside Like opens it. A live stream or a video with chat replay adds a chat tab. The player bar shows speed and resolution pickers and a picture-in-picture button.
+3. Open Docent settings from the account menu in the header. It opens a dialog over the page. Change Theme or Side panel opens on, then reload YouTube to confirm the setting is saved. Signed out, the menu is behind the person icon. More settings opens the options page with every preference.
+4. While a video plays, choose Home in the header. The video continues in the mini player.
+5. Click Docent's Chrome toolbar button to disable or enable its layout across open YouTube tabs.
 
 Basic layout testing does not need a Docent account. Subscriptions need a YouTube account; chat, transcripts, chapters, and Ask depend on what YouTube provides for the account and video. Docent does not provide its own AI service.
 

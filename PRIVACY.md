@@ -12,7 +12,7 @@ Docent reads the current YouTube page address and video identifier to apply the 
 
 On the home page, while you are signed in, Docent reads your YouTube watch history page to show up to three videos you left partway. It uses each video's identifier, title, length, and how much of it you watched. This list stays in the tab's memory and is read again after you open a video.
 
-The extension also uses player state, available playback speeds and video qualities, whether the video offers live chat or chat replay, panel visibility, and transcript row positions. It handles clicks on page controls and the search keyboard shortcut to open panels and restore focus. Your browser's platform name determines whether the shortcut hint says Cmd or Ctrl. Docent does not keep a record of clicks, keystrokes, or videos watched outside that list.
+The extension also uses player state, available playback speeds and video qualities, whether the video offers live chat or chat replay, panel visibility, and transcript row positions. It handles clicks on page controls and the search keyboard shortcut to open panels and restore focus. Your browser's platform name determines whether the shortcut hint says Cmd or Ctrl. When you leave a video that is playing, Docent uses its identifier, title, channel, and playback position to show the mini player. It checks whether you are signed in to choose between your account button and Sign in. Docent does not keep a record of clicks, keystrokes, or videos watched outside that list.
 
 This information stays in the tab's memory. Docent does not save a copy of YouTube page content in extension storage. Cached guide data can remain until the tab is closed or fully reloaded.
 
@@ -26,6 +26,11 @@ Docent saves these preferences in `chrome.storage.local`:
 - Whether transcript auto-scroll is enabled.
 - Whether YouTube's Dislike button is shown.
 - Whether player speed and resolution controls cycle through options on click.
+- Whether Shorts appear on Home.
+- The theme: matching YouTube, light, or dark.
+- What the side panel opens on.
+- The mini player's style.
+- Whether theater mode carries over to the next video.
 
 These preferences apply across YouTube tabs in the same Chrome profile. They remain after a browser restart. Docent does not use Chrome's sync storage or send these preferences to its maintainer.
 

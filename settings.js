@@ -1,4 +1,9 @@
-const defaults = { enabled: true, autoScroll: true, showDislike: false, cyclePlayerOptions: false };
+const defaults = {
+  enabled: true, autoScroll: true, showDislike: false, cyclePlayerOptions: false,
+  shorts: false, theme: 'match', panel: 'chapters', mini: 'card', theater: true,
+};
+// Switches hold their setting in checked, selects in value.
+const property = key => typeof defaults[key] === 'boolean' ? 'checked' : 'value';
 const controls = document.getElementById('controls');
 const preferences = document.getElementById('preferences');
 const status = document.getElementById('status');
@@ -9,13 +14,13 @@ const report = (message, error) => {
 };
 const load = async () => {
   const settings = await chrome.storage.local.get(defaults);
-  for (const key of Object.keys(defaults)) document.getElementById(key).checked = settings[key];
+  for (const key of Object.keys(defaults)) document.getElementById(key)[property(key)] = settings[key];
   preferences.disabled = !settings.enabled;
   controls.disabled = false;
 };
 controls.addEventListener('change', ({ target }) => {
   if (!(target.id in defaults)) return;
-  chrome.storage.local.set({ [target.id]: target.checked }).then(() => report('Saved'), error => {
+  chrome.storage.local.set({ [target.id]: target[property(target.id)] }).then(() => report('Saved'), error => {
     load().catch(console.error);
     report('Could not save settings. Please try again.', error);
   });

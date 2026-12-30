@@ -1,14 +1,15 @@
 /* Docent restyles YouTube's own nodes only while <html> has data-docent, which docent.js
    sets while enabled. The !important flags beat YouTube's own styles. */
 html[data-docent] {
-  --docent-bg: #0c0c0e;
-  --docent-card: #161619;
-  --docent-field: #1a1a1d;
-  --docent-on: #2a2a2f;
-  --docent-text: #f4f3f0;
-  --docent-soft: #c9c9ce;
-  --docent-muted: #a9a9af;
-  --docent-accent: #ff4b55;
+  color-scheme: light;
+  --docent-bg: #f8f8f6; --docent-card: #efefec; --docent-field: #e9e9e5; --docent-input: #e2e2dd; --docent-on: #dfdfda; --docent-off: #c6c6c0; --docent-raise: #ffffff;
+  --docent-text: #161618; --docent-soft: #3f3f45; --docent-muted: #5a5a61; --docent-accent: #d91f2c; --docent-shade: 0 12px 36px rgba(22, 22, 24, .16);
+  /* Controls over a picture stay dark in the light theme. */
+  &[dark], & :is(#movie_player, #docent-mini-top) {
+    color-scheme: dark;
+    --docent-bg: #0c0c0e; --docent-card: #161619; --docent-field: #1a1a1d; --docent-input: #232327; --docent-on: #2a2a2f; --docent-off: #3a3a40; --docent-raise: #222226;
+    --docent-text: #f4f3f0; --docent-soft: #c9c9ce; --docent-muted: #a9a9af; --docent-accent: #ff4b55; --docent-shade: 0 16px 40px rgba(0, 0, 0, .5);
+  }
 
   &, & body, & ytd-app, & ytd-masthead { background: var(--docent-bg) !important; }
   /* The header is solid on every page, so YouTube's frosted glass has nothing to do. */
@@ -16,37 +17,51 @@ html[data-docent] {
   & ytd-app { --app-drawer-width: 0px; --ytd-mini-guide-width: 0px; --ytd-persistent-guide-width: 0px; }
   & ytd-page-manager#page-manager { margin-left: 0 !important; }
   & [data-docent-node][hidden], & [data-docent-node] [hidden] { display: none !important; }
-  & :is(#docent-header, #docent-top, #docent-tabs, #docent-autoplay) {
+  /* :where leaves these below every rule that follows. */
+  & :where(#docent-header, #docent-top, #docent-tabs, #docent-autoplay, #docent-more, #docent-reopen, #docent-toast, #docent-settings, #docent-mini-controls, #docent-mini-top, .docent-hide-shorts, .docent-mini-item) {
     color: var(--docent-text); font: 400 14px/1.4 Roboto, Arial, sans-serif;
     & a { color: inherit; text-decoration: none; }
-    & button { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-    & :is(a, button):focus-visible { outline: 2px solid var(--docent-text); outline-offset: 2px; }
+    &:is(button), & button { border: 0; padding: 0; background: transparent; cursor: pointer; }
+    & button { color: inherit; font: inherit; }
+    &:focus-visible, & :is(a, button):focus-visible { outline: 2px solid var(--docent-text); outline-offset: 2px; }
   }
 
-  /* Header: Docent's mark and tabs, YouTube's search in the space between, its notifications, then the account */
+  /* Header: YouTube's logo and Docent's tabs, YouTube's search in the space between, its notifications, then the account */
   & ytd-masthead :is(#start, #voice-search-button, .ytSearchboxComponentSearchButton, .ytSearchboxComponentClearButtonWrapper, .ytSearchboxComponentInnerSearchIcon) { display: none !important; }
   & ytd-masthead #container { box-sizing: border-box; justify-content: center !important; padding: 0 144px 0 356px !important; }
   & ytd-masthead #center { flex: 0 1 460px !important; min-width: 0 !important; max-width: 460px !important; margin: 0 !important; }
   & ytd-masthead .ytSearchboxComponentInputBox {
     box-sizing: border-box; height: 40px !important; margin: 0 !important; padding: 0 0 0 42px !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important;
-    background: var(--docent-field) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9a9af' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M16.5 16.5L21 21'/></svg>") 14px center / 18px no-repeat !important;
+    position: relative; background: var(--docent-field) !important;
+    &::before { content: ''; position: absolute; left: 14px; top: 11px; width: 18px; height: 18px; background: var(--docent-muted); mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M16.5 16.5L21 21'/></svg>") center / contain no-repeat; }
   }
   & ytd-masthead .ytSearchboxComponentInputBox:focus-within { outline: 2px solid var(--docent-text); outline-offset: 2px; }
   /* Room for the ⌘K hint where YouTube's hidden clear button was. */
   & yt-searchbox input.ytSearchboxComponentInput { padding-right: 56px !important; color: var(--docent-text) !important; font-size: 15px !important; }
   & yt-searchbox { position: relative; margin: 0 !important; }
+  /* Suggestions hang under the whole box. YouTube indents some lists to the last word typed. */
+  & .ytSearchboxComponentSuggestionsContainer { box-sizing: border-box; left: 0 !important; right: 0 !important; top: 48px !important; width: auto !important; margin: 0 !important; padding: 8px !important; border: 0 !important; border-radius: 16px !important; background: var(--docent-raise) !important; box-shadow: var(--docent-shade) !important; }
+  & .ytSuggestionComponentSuggestion { box-sizing: border-box; min-height: 44px; margin: 0 !important; padding: 0 12px !important; border-radius: 10px !important; color: var(--docent-text) !important; }
+  & .ytSuggestionComponentSuggestion:is(:hover, [aria-selected=true], .ytSuggestionComponentSuggestionHover) { background: var(--docent-on) !important; }
   & #docent-kbd { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font: 400 13px/1 Roboto, Arial, sans-serif; color: var(--docent-muted); pointer-events: none; }
-  & #docent-logo { position: fixed; top: 6px; left: 32px; width: 32px; height: 44px; display: grid; place-items: center; }
-  & #docent-nav { position: fixed; top: 6px; left: 84px; display: flex; gap: 4px; }
+  & #docent-logo { position: fixed; top: 6px; left: 32px; width: 36px; height: 44px; display: grid; place-items: center; }
+  & #docent-nav { position: fixed; top: 6px; left: 88px; display: flex; gap: 4px; }
   & #docent-nav a { position: relative; padding: 0 14px; color: var(--docent-muted); font-size: 15px; font-weight: 500; line-height: 44px; }
   & #docent-nav a:is(:hover, [aria-current=page]) { color: var(--docent-text); }
   & #docent-nav a[aria-current=page]::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 5px; height: 2px; border-radius: 2px; background: currentColor; }
   & #docent-account { position: fixed; top: 6px; right: 32px; width: 44px; height: 44px; display: grid; place-items: center; }
   & #docent-account :is(img, svg) { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
   & #docent-account svg { box-sizing: border-box; padding: 5px; background: var(--docent-text); color: var(--docent-bg); }
-  & #docent-menu { position: fixed; top: 58px; right: 28px; width: 248px; padding: 8px; box-sizing: border-box; border-radius: 16px; background: #222226; box-shadow: 0 16px 40px rgba(0, 0, 0, .5); }
-  & .docent-menu-item { display: block; box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px !important; border-radius: 10px; line-height: 44px !important; text-align: left; }
+  & #docent-menu { position: fixed; top: 58px; right: 28px; width: 248px; padding: 8px; box-sizing: border-box; border-radius: 16px; background: var(--docent-raise); box-shadow: var(--docent-shade); }
+  & .docent-menu-item { display: block; box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px !important; color: var(--docent-text); border-radius: 10px; line-height: 44px !important; text-align: left; }
   & .docent-menu-item:hover { background: var(--docent-on) !important; }
+  & .docent-sign-in { display: inline-block; padding: 0 18px; border-radius: 12px; background: var(--docent-text); color: var(--docent-bg) !important; font-weight: 500; line-height: 44px; white-space: nowrap; }
+  & .docent-sign-in:hover { background: var(--docent-soft); }
+  & #docent-sign-in { position: fixed; top: 6px; right: 84px; }
+  &:has(#docent-sign-in) {
+    & ytd-masthead #end { visibility: hidden; }
+    & ytd-masthead #container { padding-right: 188px !important; }
+  }
   /* YouTube keeps its own notifications handler and count. Its account picture stays laid out, unseen, so that
      YouTube loads the image Docent's button copies. */
   & ytd-masthead #end {
@@ -61,13 +76,15 @@ html[data-docent] {
   }
   @media (max-width: 800px) {
     & #docent-logo { left: 12px; }
-    & #docent-nav { left: 48px; gap: 0; }
+    & #docent-nav { left: 52px; gap: 0; }
+    & #docent-sign-in { right: 56px; padding: 0 12px; }
     & #docent-nav a { padding: 0 8px; }
     & #docent-nav a[aria-current=page]::after { left: 8px; right: 8px; }
     & #docent-account { right: 8px; }
     & #docent-menu { right: 8px; }
     & ytd-masthead #end { right: 52px; }
-    & ytd-masthead #container { padding: 0 108px 0 272px !important; }
+    & ytd-masthead #container { padding: 0 108px 0 276px !important; }
+    &:has(#docent-sign-in) ytd-masthead #container { padding-right: 144px !important; }
   }
 
   /* Docent's section above YouTube's page. The page manager lays its pages out in a row. */
@@ -84,59 +101,156 @@ html[data-docent] {
     & .docent-about { min-width: 0; display: flex; flex-direction: column; gap: 3px; color: var(--docent-muted); font-size: 13px; }
     & .docent-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--docent-text); font-size: 14px; font-weight: 500; line-height: 1.3; }
   }
-  & #docent-subscriptions { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #3a3a40 transparent; padding: 4px; margin: -4px -4px 8px; }
+  & #docent-subscriptions { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--docent-off) transparent; padding: 4px; margin: -4px -4px 8px; }
   & .docent-channel { flex: none; position: relative; box-sizing: border-box; width: 96px; padding: 10px 4px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12.5px; }
   & .docent-channel:hover { background: var(--docent-on); }
   & .docent-channel img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; }
   & .docent-channel span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .docent-new::after { content: ''; position: absolute; top: 10px; right: 22px; width: 8px; height: 8px; border: 2px solid var(--docent-bg); border-radius: 50%; background: var(--docent-accent); }
   & #docent-library { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
-  & #docent-library a { padding: 0 14px; border-radius: 10px; background: var(--docent-field); font-weight: 500; line-height: 36px; }
-  & #docent-library a:hover { background: var(--docent-on); }
+  & #docent-library a { padding: 0 14px; border-radius: 10px; background: var(--docent-field); font-weight: 500; line-height: 40px; }
+  & #docent-library a:not([aria-current=page]):hover { background: var(--docent-on); }
   & #docent-library a[aria-current=page] { background: var(--docent-text); color: var(--docent-bg); }
 
-  /* Home and Following: one grid, as many columns as fit */
-  & ytd-browse:is([page-subtype=home], [page-subtype=subscriptions]) {
-    & ytd-two-column-browse-results-renderer { width: auto !important; max-width: none !important; margin: 0 40px !important; }
-    & #primary { padding: 0 !important; margin: 0 !important; }
-    & ytd-rich-grid-renderer > #header { width: auto !important; margin: 0 !important; padding: 0 !important; }
-    & ytd-rich-grid-renderer > #contents { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); grid-auto-flow: dense; gap: 28px 20px; width: auto !important; max-width: none !important; margin: 0 !important; padding: 16px 0 48px !important; }
+  /* What Home, Following and Library say while they have nothing to show */
+  & #docent-start { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 134px 0 40px; text-align: center; }
+  & #docent-start h1 { margin: 0; font-size: 30px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
+  & #docent-start p { margin: 0; max-width: 44ch; color: var(--docent-soft); font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+  & #docent-start .docent-topics { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
+  & #docent-start .docent-topic { padding: 0 16px; border-radius: 12px; background: var(--docent-field); font-weight: 500; line-height: 44px; }
+  & #docent-start .docent-topic:hover { background: var(--docent-on); }
+  & #docent-start .docent-sign-in { margin-top: 12px; padding: 0 22px; border-radius: 14px; font-size: 15px; line-height: 48px; }
+  &[data-docent-gate] #docent-start { padding-top: 154px; }
+  &[data-docent-gate] ytd-page-manager > ytd-browse, &[data-docent-gate] ytd-page-manager > ytd-playlist-page,
+  &[data-docent-empty] ytd-browse :is(ytd-feed-nudge-renderer, ytd-background-promo-renderer, ytd-message-renderer) { display: none !important; }
+
+  /* Home, Following and channels: one grid, as many columns as fit */
+  & ytd-browse:is([page-subtype=home], [page-subtype=subscriptions], [page-subtype=channels]) {
+    /* ytd-browse centres its children, so an automatic width would shrink to the content. */
+    & ytd-two-column-browse-results-renderer { width: calc(100% - 80px) !important; max-width: none !important; margin: 0 40px !important; }
+    & #primary { flex: 1; min-width: 0; padding: 0 !important; margin: 0 !important; }
+    & ytd-rich-grid-renderer { width: 100%; }
+    & ytd-rich-grid-renderer > #header { align-self: stretch; width: auto !important; margin: 0 !important; padding: 0 !important; }
+    & ytd-rich-grid-renderer > #contents { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); grid-auto-flow: dense; gap: 28px 20px; align-self: stretch; width: auto !important; max-width: none !important; margin: 0 !important; padding: 16px 0 48px !important; }
     & ytd-rich-grid-renderer > #contents > * { width: auto !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; }
     & ytd-rich-grid-renderer > #contents > :not(ytd-rich-item-renderer) { grid-column: 1 / -1; }
     & :is(ytd-thumbnail, yt-thumbnail-view-model, .ytThumbnailViewModelImage) { border-radius: 12px !important; }
-    & :is(#avatar-container, .yt-lockup-metadata-view-model__avatar, .ytLockupMetadataViewModelAvatar) { display: none !important; }
-    & :is(#video-title, .yt-lockup-metadata-view-model__title, .ytLockupMetadataViewModelTitle) { color: var(--docent-text) !important; font-size: 15px !important; font-weight: 500 !important; line-height: 1.35 !important; }
-    & :is(#metadata-line, #channel-name, yt-content-metadata-view-model) { color: var(--docent-muted) !important; font-size: 13px !important; line-height: 1.4 !important; }
+    & ytd-rich-grid-renderer :is(#avatar-container, .yt-lockup-metadata-view-model__avatar, .ytLockupMetadataViewModelAvatar) { display: none !important; }
+    & ytd-rich-grid-renderer :is(#video-title, .yt-lockup-metadata-view-model__title, .ytLockupMetadataViewModelTitle) { color: var(--docent-text) !important; font-size: 15px !important; font-weight: 500 !important; line-height: 1.35 !important; }
+    & ytd-rich-grid-renderer :is(#metadata-line, #channel-name, yt-content-metadata-view-model) { color: var(--docent-muted) !important; font-size: 13px !important; line-height: 1.4 !important; }
     /* The channel, views and age share a line. */
-    & yt-content-metadata-view-model { display: block !important; }
-    & :is(.yt-content-metadata-view-model__metadata-row, .ytContentMetadataViewModelMetadataRow) { display: inline !important; font-size: inherit !important; line-height: inherit !important; }
-    & :is(.yt-content-metadata-view-model__metadata-row, .ytContentMetadataViewModelMetadataRow) + *::before { content: ' · '; }
+    & ytd-rich-grid-renderer yt-content-metadata-view-model { display: block !important; }
+    & ytd-rich-grid-renderer :is(.yt-content-metadata-view-model__metadata-row, .ytContentMetadataViewModelMetadataRow) { display: inline !important; font-size: inherit !important; line-height: inherit !important; }
+    & ytd-rich-grid-renderer :is(.yt-content-metadata-view-model__metadata-row, .ytContentMetadataViewModelMetadataRow) + *::before { content: ' · '; }
   }
   & :is(yt-thumbnail-badge-view-model, ytd-thumbnail-overlay-time-status-renderer) badge-shape { border-radius: 6px !important; background: rgba(12, 12, 14, .86) !important; color: #fff !important; font-weight: 500 !important; }
 
-  /* Home's categories sit beside the feed's title and scroll away with it. YouTube keeps their scrolling and selection. */
-  & ytd-browse[page-subtype=home] ytd-feed-filter-chip-bar-renderer {
-    height: auto !important; margin: 0 !important; border: 0 !important; background: transparent !important;
-    & #chips-wrapper { position: static !important; display: flex !important; align-items: center; justify-content: space-between !important; gap: 24px; width: auto !important; height: auto !important; margin: 0 !important; padding: 16px 0 0 !important; border: 0 !important; background: transparent !important; transform: none !important; }
-    & #chips-wrapper::before { content: 'For you'; flex: none; color: var(--docent-text); font: 600 18px/1.4 Roboto, Arial, sans-serif; }
-    & #chips-content { position: relative; min-width: 0; background: transparent !important; }
-    & #scroll-container { min-width: 0; }
-    & yt-chip-cloud-chip-renderer { margin: 0 4px 0 0 !important; }
+  /* Shorts stay off Home unless settings show them. Channels and search keep theirs. */
+  &:not([data-docent-shorts]) ytd-browse[page-subtype=home] :is(ytd-rich-section-renderer:has([is-shorts], grid-shelf-view-model, ytm-shorts-lockup-view-model), grid-shelf-view-model, ytd-rich-item-renderer[is-slim-media]) { display: none !important; }
+  & .docent-hide-shorts { height: 44px; margin-left: auto; padding: 0 12px; color: var(--docent-muted) !important; font-weight: 500; white-space: nowrap; }
+  & .docent-hide-shorts:hover { color: var(--docent-text) !important; }
+  & ytm-shorts-lockup-view-model .ytThumbnailViewModelHost, & ytm-shorts-lockup-view-model .ytThumbnailViewModelImage { border-radius: 12px !important; }
+  & ytm-shorts-lockup-view-model .ytThumbnailViewModelHost { padding: 0 !important; height: auto !important; aspect-ratio: 4 / 5 !important; }
+  & ytm-shorts-lockup-view-model h3 :is(a, span) { font-size: 14px !important; font-weight: 500 !important; line-height: 1.35 !important; }
+
+  /* YouTube's chips, in either of its markups, are pills of one size wherever a page has them. */
+  & :is(ytd-browse:is([page-subtype=home], [page-subtype=channels]), ytd-search) {
     & :is(yt-chip-cloud-chip-renderer:not(:has(chip-shape)), .ytChipShapeInactive, .ytChipShapeInactiveRedesign, .ytChipShapeActive, .ytChipShapeActiveRedesign) {
-      box-sizing: border-box; height: 36px !important; padding: 0 14px !important; border: 0 !important;
-      border-radius: 10px !important; background: var(--docent-field) !important; color: var(--docent-text) !important; font: 500 14px/36px Roboto, Arial, sans-serif !important;
+      box-sizing: border-box; height: 40px !important; padding: 0 14px !important; border: 0 !important;
+      border-radius: 10px !important; background: var(--docent-field) !important; color: var(--docent-text) !important; font: 500 14px/40px Roboto, Arial, sans-serif !important;
     }
+    & :is(yt-chip-cloud-chip-renderer, chip-view-model, chip-shape) { height: 40px !important; }
     & .ytChipShapeText { font: inherit !important; }
     & :is(yt-chip-cloud-chip-renderer:not([selected], :has(chip-shape)), .ytChipShapeInactive, .ytChipShapeInactiveRedesign):hover { background: var(--docent-on) !important; }
     & :is(yt-chip-cloud-chip-renderer[selected]:not(:has(chip-shape)), .ytChipShapeActive, .ytChipShapeActiveRedesign) { background: var(--docent-text) !important; color: var(--docent-bg) !important; }
     & yt-chip-cloud-chip-renderer:is(:focus-visible, :has(:focus-visible)) { outline: 2px solid var(--docent-text); outline-offset: -2px; border-radius: 10px; }
+    & yt-chip-cloud-chip-renderer { margin: 0 4px 0 0 !important; }
+    & .ytChipBarViewModelChipBarScrollContainer { gap: 4px; margin: 0 !important; padding: 0 !important; }
+    & .ytChipBarViewModelChipWrapper { margin: 0 !important; padding: 0 !important; }
     & :is(#left-arrow, #right-arrow) { background: var(--docent-bg) !important; }
     & #left-arrow::after { background: linear-gradient(to right, var(--docent-bg), transparent) !important; }
     & #right-arrow::before { background: linear-gradient(to left, var(--docent-bg), transparent) !important; }
   }
 
+  /* Home's categories sit beside the feed's title and scroll away with it. YouTube keeps their scrolling and selection. */
+  & ytd-browse[page-subtype=home] ytd-feed-filter-chip-bar-renderer {
+    height: auto !important; margin: 0 !important; border: 0 !important; background: transparent !important;
+    & #chips-wrapper { position: static !important; display: flex !important; flex-direction: row !important; align-items: center; justify-content: flex-start !important; gap: 4px; box-sizing: border-box; width: 100% !important; max-width: none !important; height: auto !important; margin: 0 !important; padding: 16px 0 0 !important; border: 0 !important; background: transparent !important; transform: none !important; }
+    & #chips-wrapper::before { content: 'For you'; flex: none; margin-right: auto; color: var(--docent-text); font: 600 18px/1.4 Roboto, Arial, sans-serif; }
+    & :is(#chips-content, #scroll-container) { position: static !important; flex: none !important; width: auto !important; max-width: none !important; overflow: visible !important; background: transparent !important; }
+    & :is(#chips, #chips-content, #scroll-container) { margin: 0 !important; padding: 0 !important; transform: none !important; }
+    & :is(#left-arrow, #right-arrow, #selected-chip-content) { display: none !important; }
+    @media (max-width: 800px) { & #chips-wrapper { flex-wrap: wrap; gap: 8px 4px; } }
+  }
+  & ytd-browse[page-subtype=home] #header:has(> chip-bar-view-model) {
+    display: flex; align-items: center; gap: 4px; padding-top: 16px !important;
+    &::before { content: 'For you'; margin-right: auto; color: var(--docent-text); font: 600 18px/1.4 Roboto, Arial, sans-serif; }
+    & > chip-bar-view-model { width: auto !important; margin: 0 !important; padding: 0 !important; background: transparent !important; }
+  }
+  /* Three categories show beside All. More holds the rest. */
+  & [data-docent-extra] { display: none !important; }
+  & #docent-more { flex: none; position: relative; }
+  & #docent-more-button { height: 40px; padding: 0 10px 0 14px; display: flex; align-items: center; gap: 4px; border-radius: 10px; background: var(--docent-field); font-weight: 500; white-space: nowrap; }
+  & #docent-more-button:hover { background: var(--docent-on); }
+  & #docent-more-button[aria-pressed=true] { background: var(--docent-text); color: var(--docent-bg); }
+  & #docent-more-menu { position: absolute; z-index: 4; right: 0; top: 46px; width: 180px; max-height: 60vh; overflow-y: auto; box-sizing: border-box; padding: 8px; border-radius: 16px; background: var(--docent-raise); box-shadow: var(--docent-shade); }
+
+  /* Search: one centred column of rows */
+  & ytd-search {
+    & #container.ytd-search { box-sizing: border-box; width: auto !important; max-width: 1104px !important; margin: 0 auto !important; padding: 12px 32px 48px !important; }
+    & :is(ytd-search-header-renderer, ytd-two-column-search-results-renderer, #primary) { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+    & ytd-search-header-renderer { border: 0 !important; }
+    & #filter-button button { height: 40px !important; border-radius: 10px !important; background: var(--docent-field) !important; color: var(--docent-text) !important; }
+    & #filter-button button:hover { background: var(--docent-on) !important; }
+    & ytd-video-renderer { margin: 16px 0 0 !important; }
+    & :is(ytd-video-renderer, ytd-playlist-renderer, ytd-radio-renderer) ytd-thumbnail, & .ytLockupViewModelHorizontal .ytLockupViewModelContentImage { flex: none !important; width: 300px !important; min-width: 0 !important; max-width: 40% !important; }
+    & .ytLockupViewModelHorizontal .ytLockupViewModelContentImage { box-sizing: border-box; padding: 0 !important; margin-right: 16px; }
+    & :is(ytd-thumbnail, ytd-thumbnail a, .ytThumbnailViewModelImage, yt-thumbnail-view-model) { border-radius: 12px !important; }
+    & :is(#video-title, .ytLockupMetadataViewModelTitle) { color: var(--docent-text) !important; font-size: 17px !important; font-weight: 500 !important; line-height: 1.35 !important; }
+    & :is(#metadata-line, #channel-name, yt-content-metadata-view-model) { color: var(--docent-muted) !important; font-size: 13px !important; }
+    & :is(.metadata-snippet-text, .metadata-snippet-container) { color: var(--docent-soft) !important; font-size: 14px !important; }
+    & ytd-expandable-metadata-renderer { background: var(--docent-card) !important; border-radius: 12px !important; }
+    & ytd-channel-renderer {
+      margin: 16px 0 0 !important; padding: 16px; border-radius: 16px; background: var(--docent-card) !important;
+      & #avatar-section { flex: none !important; min-width: 0 !important; max-width: none !important; width: auto !important; margin-right: 16px !important; }
+      & #avatar { width: auto !important; margin: 0 !important; }
+      & #avatar :is(yt-img-shadow, img) { width: 60px !important; height: 60px !important; margin: 0 !important; }
+      & #info-section { align-items: center; }
+      & #channel-title #text { color: var(--docent-text) !important; font-size: 17px !important; font-weight: 500 !important; line-height: 1.35 !important; }
+      & #description { color: var(--docent-soft) !important; margin: 2px 0 0 !important; }
+      & #subscribe-button button, & #subscribe-button a { height: 44px !important; border-radius: 12px !important; }
+    }
+    & .ytShelfHeaderLayoutTitle { font: 600 18px/1.4 Roboto, Arial, sans-serif !important; }
+  }
+
+  /* Channel: the picture and name without a banner, then its sections as pills */
+  & ytd-browse[page-subtype=channels] {
+    & #page-header-banner, & #tabs-divider, & .ytTabShapeTabBar, & yt-tab-group-shape > div:not(:has(yt-tab-shape)) { display: none !important; }
+    & :is(#background, #backgroundFrontLayer, #backgroundRearLayer, tp-yt-app-header, #tabs-inner-container, #tabs-container, #page-header-container, tp-yt-app-toolbar) { background: transparent !important; box-shadow: none !important; }
+    & :is(yt-page-header-renderer, tp-yt-paper-tabs#tabs) { box-sizing: border-box; width: calc(100% - 80px) !important; max-width: none !important; margin: 0 40px !important; padding: 0 !important; }
+    & #page-header { padding: 20px 0 !important; }
+    & .ytPageHeaderViewModelHeadlineImage, & .ytPageHeaderViewModelHeadlineImage :is(yt-avatar-shape, .ytSpecAvatarShapeHost, .ytSpecAvatarShapeAvatarSizeGiant, img, .ytSpecAvatarShapeImageOverlays) { width: 104px !important; height: 104px !important; }
+    & .ytPageHeaderViewModelHeadlineImage { margin: 0 24px 0 0 !important; }
+    & .ytPageHeaderViewModelTitle :is(h1, span) { font: 600 30px/1.2 Roboto, Arial, sans-serif !important; letter-spacing: -.01em; }
+    @media (min-width: 801px) {
+      & .ytPageHeaderViewModelHeadline > .ytPageHeaderViewModelHeadlineInfo { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; }
+      & .ytPageHeaderViewModelHeadlineInfo > * { grid-column: 1; }
+      & .ytPageHeaderViewModelHeadlineInfo > .ytPageHeaderViewModelFlexibleActions { grid-area: 1 / 2 / span 5; align-self: center; margin: 0 !important; }
+    }
+    & ytd-shelf-renderer :is(#title, #title-text), & .ytShelfHeaderLayoutTitle { font: 600 18px/1.4 Roboto, Arial, sans-serif !important; }
+    & .ytPageHeaderViewModelFlexibleActions button { height: 44px !important; border-radius: 12px !important; }
+    & #tabs-inner-container { padding: 0 !important; }
+    & .ytTabShapeHost { height: 40px !important; min-width: 0 !important; margin: 4px 4px 4px 0 !important; padding: 0 !important; }
+    & .ytTabShapeTab { height: 40px !important; padding: 0 14px !important; border-radius: 10px; background: var(--docent-field); color: var(--docent-text) !important; font: 500 14px/40px Roboto, Arial, sans-serif !important; }
+    & .ytTabShapeTab:hover { background: var(--docent-on); }
+    & .ytTabShapeTabSelected { background: var(--docent-text) !important; color: var(--docent-bg) !important; }
+    & ytd-rich-grid-renderer > #header chip-bar-view-model { margin: 0 !important; padding: 16px 0 0 !important; background: transparent !important; }
+  }
+
   /* The column beside the video shows one of YouTube's components at a time, under Docent's tabs. */
   & ytd-watch-flexy { --ytd-watch-flexy-sidebar-width: 380px !important; }
+  &[data-docent-panel=closed] ytd-watch-flexy { --ytd-watch-flexy-sidebar-width: 0px !important; --ytd-watch-flexy-sidebar-min-width: 0px !important; }
+  &[data-docent-panel=closed] ytd-watch-flexy:not([theater], [fullscreen]) #primary { max-width: calc((100vh - 216px) * 16 / 9) !important; margin: 0 auto !important; padding: 12px 0 0 !important; }
   /* Until YouTube's app starts, a fresh load or refresh shows the skeleton from YouTube's HTML: a player sized for
      the native column layout, and in some builds placeholder videos beside it. The real player first appears in
      that skeleton too. Give it the place and size Docent's player takes (centred with the column, limited by the
@@ -149,10 +263,13 @@ html[data-docent] {
   }
   & ytd-watch-flexy :is(#secondary-inner, #primary :is(#panels, #chat-container)) { box-sizing: border-box; display: flex; flex-direction: column; background: var(--docent-card); border: 0; border-radius: 16px; overflow: hidden; }
   & ytd-watch-flexy #secondary-inner { padding: 10px 8px 0; }
-  & #docent-tabs { flex: none; order: -1; display: flex; flex-wrap: wrap; gap: 2px; padding-bottom: 8px; }
-  & #docent-tabs button { height: 40px; padding: 0 11px; border-radius: 10px; color: var(--docent-soft); font-weight: 500; white-space: nowrap; }
-  & #docent-tabs button:hover { background: var(--docent-on); }
-  & #docent-tabs button[aria-pressed=true] { background: var(--docent-text); color: var(--docent-bg); }
+  & #docent-tabs { flex: none; order: -1; display: flex; align-items: flex-start; justify-content: space-between; padding-bottom: 8px; }
+  & #docent-tabs .docent-tab-list { display: flex; flex-wrap: wrap; gap: 1px; }
+  & #docent-close { flex: none; width: 36px; height: 40px; display: grid; place-items: center; border-radius: 10px; color: var(--docent-muted); }
+  & #docent-close:hover { background: var(--docent-on); }
+  & .docent-tab-list button { height: 40px; padding: 0 10px; border-radius: 10px; color: var(--docent-soft); font-weight: 500; white-space: nowrap; }
+  & .docent-tab-list button:hover { background: var(--docent-on); }
+  & .docent-tab-list button[aria-pressed=true] { background: var(--docent-text); color: var(--docent-bg); }
   /* At narrow widths YouTube moves panels and chat below the player. Bound those too. */
   & ytd-watch-flexy #primary :is(#panels, #chat-container) { min-height: 0; height: calc(100vh - 84px); max-height: calc(100vh - 84px); }
   & ytd-watch-flexy #primary #chat-container:has(ytd-live-chat-frame[collapsed]) { height: auto; }
@@ -164,16 +281,17 @@ html[data-docent] {
   }
   & #secondary :is(#panels, #chat-container, #playlist, #related) { flex: 1; min-height: 0; }
   & #secondary :is(#panels, #chat-container) { display: flex; flex-direction: column; }
-  & #secondary #related { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a3a40 transparent; padding: 0 0 12px; }
+  & #secondary #related { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--docent-off) transparent; padding: 0 0 12px; }
   & #secondary #playlist { margin: 0 !important; height: 100% !important; max-height: none !important; }
   &[data-docent-panel=chat] #secondary:has(ytd-live-chat-frame[collapsed]),
   &[data-docent-panel=playlist] #secondary:has(#playlist[collapsed]) { height: auto !important; }
   /* YouTube is testing a chip redesign (outlined chips, a faint fill on the selected one) that barely
      marks the selection on the card, so chips in the column get one look whichever design is served. */
-  & #secondary :is(.ytChipShapeInactive, .ytChipShapeInactiveRedesign) { border: 0 !important; background: #232327 !important; color: var(--docent-text) !important; }
+  & #secondary :is(.ytChipShapeInactive, .ytChipShapeInactiveRedesign) { border: 0 !important; background: var(--docent-input) !important; color: var(--docent-text) !important; }
   & #secondary :is(.ytChipShapeInactive, .ytChipShapeInactiveRedesign):hover { background: var(--docent-on) !important; }
   & #secondary :is(.ytChipShapeActive, .ytChipShapeActiveRedesign) { border: 0 !important; background: var(--docent-text) !important; color: var(--docent-bg) !important; }
   & #secondary-inner > :not(#docent-tabs, #panels, #chat-container, #playlist, #related),
+  &[data-docent-panel=closed] ytd-watch-flexy :is(#secondary, #docent-tabs),
   &:not([data-docent-panel=native]) ytd-watch-flexy #panels,
   &:not([data-docent-panel=chat]) ytd-watch-flexy #chat-container,
   &:not([data-docent-panel=playlist]) ytd-watch-flexy #playlist,
@@ -184,7 +302,7 @@ html[data-docent] {
   & #panels ytd-engagement-panel-section-list-renderer[visibility=ENGAGEMENT_PANEL_VISIBILITY_EXPANDED] { max-height: none !important; background: transparent !important; }
   & #docent-autoplay { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; color: var(--docent-muted); font-size: 13px; }
   & #docent-autoplay button { flex: none; width: 44px; height: 44px; display: flex; align-items: center; }
-  & #docent-autoplay button::before { content: ''; box-sizing: border-box; width: 40px; height: 24px; border-radius: 24px; background: radial-gradient(circle at 12px, var(--docent-soft) 8.5px, transparent 9.5px) #3a3a40; }
+  & #docent-autoplay button::before { content: ''; box-sizing: border-box; width: 40px; height: 24px; border-radius: 24px; background: radial-gradient(circle at 12px, var(--docent-soft) 8.5px, transparent 9.5px) var(--docent-off); }
   & #docent-autoplay button[aria-checked=true]::before { background: radial-gradient(circle at 28px, var(--docent-bg) 8.5px, transparent 9.5px) var(--docent-text); }
   /* Up next: small stills beside their titles */
   & #related :is(yt-lockup-view-model, ytd-compact-video-renderer) { display: block; margin: 0 !important; padding: 8px; border-radius: 12px; }
@@ -193,20 +311,40 @@ html[data-docent] {
   & #related :is(yt-thumbnail-view-model, ytd-thumbnail a) { border-radius: 8px !important; }
   & #related :is(#video-title, .yt-lockup-metadata-view-model__title, .ytLockupMetadataViewModelTitle) { color: var(--docent-text) !important; font-size: 14px !important; font-weight: 500 !important; line-height: 1.3 !important; }
   & #related :is(#metadata-line, #channel-name, yt-content-metadata-view-model) { color: var(--docent-muted) !important; font-size: 13px !important; }
+  /* YouTube's panels take the column's colour and type. */
+  & #panels ytd-engagement-panel-section-list-renderer > :is(#header, #content, #footer) { background: transparent !important; }
+  & #panels ytd-engagement-panel-title-header-renderer, & #panels ytd-engagement-panel-title-header-renderer > :is(#header, #subheader) { background: transparent !important; }
+  & #panels ytd-engagement-panel-title-header-renderer :is(#title, #title-text) { font-family: Roboto, Arial, sans-serif !important; font-size: 16px !important; font-weight: 600 !important; }
+  /* Docent's own button closes the panels that have a tab. */
+  & #panels :is([target-id*=macro-markers], [target-id=PAmodern_transcript_view], [target-id=engagement-panel-searchable-transcript], [target-id=engagement-panel-comments-section], :has(macro-markers-panel-item-view-model, transcript-segment-view-model)) > #header #visibility-button { display: none !important; }
+  & :is(ytd-comments-header-renderer #title, ytd-comments-header-renderer #count) :is(yt-formatted-string, span), & ytd-comments-header-renderer #count { font: 600 16px/1.4 Roboto, Arial, sans-serif !important; }
   /* Chapters: the time, then the name. The tab already names the list. */
   & #panels [target-id*=macro-markers] > #header { display: none !important; }
   & #panels ytd-macro-markers-list-item-renderer {
-    border-radius: 12px;
+    padding: 0 !important; border-radius: 12px;
     &[active] { background: var(--docent-on) !important; }
     & #thumbnail { display: none !important; }
-    & #details { display: flex !important; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 14px; min-height: 48px; margin: 0 !important; padding: 0 12px !important; }
-    & #details h4 { margin: 0 !important; color: var(--docent-text) !important; font-size: 14px !important; font-weight: 500 !important; }
-    & #details #time { flex: none; min-width: 42px; margin: 0 !important; padding: 0 !important; background: none !important; color: var(--docent-muted) !important; font-size: 13px !important; font-weight: 400 !important; font-variant-numeric: tabular-nums; }
+    & > #endpoint { flex: 1; min-width: 0; padding: 0 !important; }
+    & #details:not([hidden]) { display: flex !important; flex: 1; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 14px; min-height: 50px; max-width: none !important; margin: 0 !important; padding: 0 12px !important; }
+    & #details:not([hidden]) > * { align-self: center; }
+    & #details :is(h3, h4) { margin: 0 !important; color: var(--docent-text) !important; font: 500 14px/1.4 Roboto, Arial, sans-serif !important; }
+    & #details #time { flex: none; width: 42px; line-height: 1.4 !important; margin: 0 !important; padding: 0 !important; background: none !important; color: var(--docent-muted) !important; font-size: 13px !important; font-weight: 400 !important; font-variant-numeric: tabular-nums; }
+    /* The chapter playing now can be shared and repeated. */
+    & :is(#share-button, #repeat-button) { flex: none; margin: 0 !important; padding: 0 !important; }
+    & :is(#share-button, #repeat-button) button { width: 40px !important; height: 44px !important; border-radius: 10px !important; background: transparent !important; color: var(--docent-text) !important; }
+    & #repeat-button button[aria-pressed=true] { color: var(--docent-accent) !important; }
   }
   @media (max-width: 1000px) {
     & ytd-watch-flexy #columns { display: flex !important; flex-direction: column !important; }
     & ytd-watch-flexy #primary { box-sizing: border-box; width: calc(100% - 32px) !important; min-width: 0 !important; max-width: none !important; margin: 0 16px !important; padding: 0 !important; }
     & ytd-watch-flexy #secondary { position: static !important; width: 100% !important; min-width: 0 !important; padding: 16px 0 0 !important; }
+    /* The panel follows the title, buttons and description. */
+    & ytd-watch-flexy #below { display: flex; flex-direction: column; }
+    & ytd-watch-flexy #below > :has(> ytd-watch-metadata, > * > ytd-watch-metadata) { order: -2; }
+    & ytd-watch-flexy #below > #docent-tabs { order: -1; margin-top: 16px; padding: 10px 8px 8px; border-radius: 16px 16px 0 0; background: var(--docent-card); }
+    & ytd-watch-flexy #below > :is(#panels, #chat-container, #playlist, #related) { order: -1; height: auto; max-height: 560px; margin: 0 0 16px !important; padding: 0 8px; border-radius: 0 0 16px 16px; background: var(--docent-card); }
+    & ytd-watch-flexy #below > #chat-container { height: 560px; }
+    & ytd-watch-flexy #below > #related { box-sizing: border-box; overflow-y: auto; }
   }
 
   /* Transcript rows */
@@ -215,12 +353,12 @@ html[data-docent] {
   & #panels .ytwTranscriptSegmentViewModelTimestamp { flex: none; min-width: 34px; padding: 0 !important; }
   & #panels :is(.ytwTranscriptSegmentViewModelTimestamp, .segment-timestamp) { background: none !important; color: var(--docent-muted) !important; font: 400 13px/1.5 Roboto, Arial, sans-serif !important; font-variant-numeric: tabular-nums !important; }
   & #panels .ytwTranscriptSegmentViewModelTimestampA11yLabel { position: absolute !important; }
-  & #panels :is(.ytwTranscriptSegmentViewModelHostActive, ytd-transcript-segment-renderer.active) { background: var(--docent-on) !important; border-radius: 12px; color: #fff; }
+  & #panels :is(.ytwTranscriptSegmentViewModelHostActive, ytd-transcript-segment-renderer.active) { background: var(--docent-on) !important; border-radius: 12px; color: var(--docent-text); }
   & #panels .ytwTimelineChapterViewModelTitle { font-size: 12px !important; font-weight: 500 !important; color: var(--docent-muted) !important; margin: 12px 8px 4px !important; }
 
   /* The older transcript layout, which YouTube still serves for some videos */
   & #panels ytd-transcript-segment-renderer .segment-text { font-size: 14px !important; color: var(--docent-soft) !important; }
-  & #panels ytd-transcript-segment-renderer.active .segment-text { color: #fff !important; }
+  & #panels ytd-transcript-segment-renderer.active .segment-text { color: var(--docent-text) !important; }
 
   /* Player: rounded corners, fewer buttons, and the big play button whenever the video is paused */
   & ytd-player#ytd-player, & #ytd-player #container { border-radius: 16px !important; }
@@ -260,7 +398,21 @@ html[data-docent] {
     /* The hover YouTube gives .ytp-button::before beside it. */
     & .docent-picker:hover { background: rgba(255, 255, 255, .1); }
     & .docent-picker :is(select, button) { position: absolute; inset: 0; opacity: 0; cursor: pointer; color-scheme: dark; }
-    & .docent-picker [hidden] { display: none; }
+    & .docent-picker[hidden], & .docent-picker [hidden] { display: none; }
+    /* Live streams swap speed for the way back to now. */
+    & .ytp-live-badge { display: none !important; }
+    & .docent-live { flex: none; display: flex; align-items: center; gap: 7px; width: auto; height: 40px; margin: auto 0; padding: 0 12px; font: 500 14px/40px Roboto, Arial, sans-serif; white-space: nowrap; }
+    & .docent-live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--docent-muted); }
+    & .docent-live[data-live] .docent-live-dot { background: var(--docent-accent); }
+    /* An ad gets a yellow bar and its own buttons, without the video's. */
+    &.ad-showing {
+      & :is(.docent-picker, .docent-live, .docent-pip, .ytp-next-button, .ytp-subtitles-button, .ytp-settings-button) { display: none !important; }
+      & :is(.ytp-play-progress, .ytp-ad-persistent-progress-bar) { background: #f2c14e !important; }
+      & :is(.ytp-skip-ad-button, .ytp-ad-skip-button-modern, .ytp-ad-skip-button) { height: 44px !important; padding: 0 18px !important; border: 0 !important; border-radius: 12px !important; background: var(--docent-text) !important; color: var(--docent-bg) !important; font: 500 14px/44px Roboto, Arial, sans-serif !important; opacity: 1 !important; }
+      & :is(.ytp-skip-ad-button__text, .ytp-ad-skip-button-text) { color: inherit !important; font: inherit !important; }
+      & .ytp-skip-ad-button__icon :is(svg, path) { fill: currentColor !important; }
+      & .ytp-visit-advertiser-link { color: var(--docent-text) !important; font: 500 14px/1.4 Roboto, Arial, sans-serif !important; }
+    }
   }
 
   & ytd-watch-flexy[theater] .ytp-size-button { --docent-glyph: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='7' width='18' height='10' rx='2.5' fill='black'/></svg>") !important; }
@@ -268,7 +420,10 @@ html[data-docent] {
   /* Theater: the picture fills the window under a see-through header, which leaves with the player's controls. */
   &[data-docent-watch]:has(ytd-watch-flexy[theater]:not([hidden], [fullscreen])) {
     & ytd-page-manager#page-manager { margin-top: 0 !important; }
-    & ytd-masthead { background: rgba(12, 12, 14, .88) !important; transition: opacity .25s; }
+    & ytd-masthead { background: rgba(12, 12, 14, .88) !important; transition: opacity .25s; color-scheme: dark;
+      --docent-bg: #0c0c0e; --docent-card: #161619; --docent-field: #1a1a1d; --docent-input: #232327; --docent-on: #2a2a2f; --docent-off: #3a3a40; --docent-raise: #222226;
+      --docent-text: #f4f3f0; --docent-soft: #c9c9ce; --docent-muted: #a9a9af; --docent-accent: #ff4b55; --docent-shade: 0 16px 40px rgba(0, 0, 0, .5);
+    }
     &:has(#movie_player.ytp-autohide) ytd-masthead:not(:hover, :focus-within) { opacity: 0; }
     & ytd-watch-flexy :is(#full-bleed-container, #player-theater-container) { height: 56.25vw !important; min-height: 0 !important; max-height: 100vh !important; background: #000; }
     & ytd-player#ytd-player, & #ytd-player #container { border-radius: 0 !important; }
@@ -296,9 +451,77 @@ html[data-docent] {
   /* The button of a channel you follow is plain text. */
   & ytd-watch-metadata #owner #notification-preference-button button { background: transparent !important; color: var(--docent-soft) !important; }
 
+  /* Brings the closed panel back. */
+  & ytd-watch-metadata #actions:has(> #docent-reopen:not([hidden])) { display: flex; align-items: flex-start; gap: 8px; & > #actions-inner { flex: 0 1 auto; width: auto; } }
+  & ytd-watch-metadata #actions > #docent-reopen:not([hidden]) { flex: none; margin-left: auto; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 12px; background: var(--docent-field); color: var(--docent-text); font-weight: 500; white-space: nowrap; }
+  & ytd-watch-metadata #actions > #docent-reopen:hover { background: var(--docent-on); }
+  & .docent-mini-item { color: var(--docent-text) !important; }
+
   /* Title and description */
-  & ytd-watch-metadata #title h1 { color: var(--docent-text) !important; font-size: 22px !important; font-weight: 600 !important; line-height: 1.3 !important; }
+  & ytd-watch-metadata #title h1, & ytd-watch-metadata #title h1 yt-formatted-string { color: var(--docent-text) !important; font-family: Roboto, Arial, sans-serif !important; font-size: 22px !important; font-weight: 600 !important; line-height: 1.3 !important; }
   & ytd-watch-metadata #description { background: var(--docent-card) !important; border: 0 !important; border-radius: 12px !important; }
+
+  /* Mini player: YouTube's own, as a card or a slim bar in the corner, with Docent's buttons */
+  & ytd-miniplayer.ytdMiniplayerComponentVisible {
+    right: 24px !important; bottom: 24px !important; left: auto !important; top: auto !important; width: min(368px, 100vw - 32px) !important; height: auto !important;
+    border-radius: 18px !important; overflow: hidden; background: var(--docent-raise) !important; box-shadow: var(--docent-shade) !important; transform: none !important;
+    & .ytdMiniplayerComponentResizers, & :is(.ytp-miniplayer-close-button, .ytp-miniplayer-expand-watch-page-button, .ytp-miniplayer-controls, .ytp-chrome-bottom, .ytp-gradient-bottom, .ytp-miniplayer-scrim) { display: none !important; }
+    & :is(.ytdMiniplayerComponentContent, .ytdMiniplayerComponentDraggable) { position: relative !important; width: 100% !important; height: auto !important; transform: none !important; border-radius: 0 !important; background: transparent !important; }
+    & .ytdMiniplayerPlayerContainerHost { display: block; position: relative; width: 100% !important; height: auto !important; aspect-ratio: 16 / 9; border-radius: 0 !important; overflow: hidden; }
+    & :is(.ytdMiniplayerPlayerContainerPlayerContainer, ytd-player, ytd-player > #container, #movie_player, .html5-video-container) { width: 100% !important; height: 100% !important; border-radius: 0 !important; }
+    & video { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; object-fit: contain; }
+    & .ytdMiniplayerInfoBarHost { display: block; height: auto !important; border: 0 !important; background: transparent !important; }
+    & .ytdMiniplayerInfoBarContent { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 8px; height: auto !important; padding: 8px 6px 8px 14px !important; }
+    & .ytdMiniplayerInfoBarTitle { grid-area: 1 / 1; align-self: end; margin: 0 !important; color: var(--docent-text) !important; font: 500 14px/1.3 Roboto, Arial, sans-serif !important; }
+    & .ytdMiniplayerInfoBarSubtitle { grid-area: 2 / 1; align-self: start; margin: 0 !important; color: var(--docent-muted) !important; }
+    & .ytdMiniplayerInfoBarSubtitle :is(h1, span) { display: inline !important; margin: 0 !important; font: 400 13px/1.4 Roboto, Arial, sans-serif !important; color: inherit !important; white-space: nowrap !important; }
+    & .ytdMiniplayerInfoBarSubtitle { display: block !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & .ytdMiniplayerPlayerContainerPlayabilityError { max-height: 100%; overflow: hidden; }
+  }
+  & #docent-mini-controls { grid-area: 1 / 2 / 3; display: flex; }
+  & :is(#docent-mini-controls, #docent-mini-top) button { flex: none; width: 40px; height: 44px; display: grid; place-items: center; border-radius: 10px; }
+  & :is(#docent-mini-controls, #docent-mini-top) button:hover { background: var(--docent-on); }
+  & #docent-mini-top { position: absolute; z-index: 60; right: 8px; top: 8px; display: flex; border-radius: 12px; background: rgba(12, 12, 14, .88); }
+  & #docent-mini-progress { position: absolute; z-index: 60; left: 0; top: calc(min(368px, 100vw - 32px) * 9 / 16 - 4px); width: 100%; height: 4px; background: rgba(244, 243, 240, .3); pointer-events: none; }
+  & #docent-mini-progress span { display: block; height: 100%; background: #ff4b55; }
+  &:not([data-docent-mini=slim]) #docent-mini-size { display: none; }
+  &[data-docent-mini=slim] {
+    & :is(#docent-mini-next, #docent-mini-top) { display: none; }
+    & #docent-mini-progress { left: 6px; top: 56px; width: 92px; border-radius: 0 0 10px 10px; overflow: hidden; }
+    & ytd-miniplayer.ytdMiniplayerComponentVisible {
+      width: min(420px, 100vw - 32px) !important; border-radius: 16px !important;
+      & .ytdMiniplayerComponentDraggable { display: flex !important; flex-direction: row !important; align-items: center; box-sizing: border-box; padding: 6px; }
+      & .ytdMiniplayerPlayerContainerHost { flex: none; width: 92px !important; height: 52px !important; margin: 0 !important; border-radius: 10px !important; }
+      & .ytdMiniplayerInfoBarHost { flex: 1; width: auto !important; min-width: 0; }
+      & .ytdMiniplayerInfoBarContent { padding: 0 0 0 12px !important; }
+    }
+  }
+  & #docent-toast { position: fixed; z-index: 2100; right: 24px; bottom: 24px; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 18px; border-radius: 16px; background: var(--docent-raise); box-shadow: var(--docent-shade); }
+  & #docent-toast button { height: 44px; padding: 0 14px; border-radius: 12px; font-weight: 600; }
+  & #docent-toast button:hover { background: var(--docent-on); }
+
+  /* Docent's settings */
+  & #docent-settings {
+    width: 560px; max-width: calc(100% - 32px); max-height: calc(100% - 32px); box-sizing: border-box; margin: auto; padding: 16px 24px 20px; border: 0; border-radius: 20px; background: var(--docent-raise); box-shadow: var(--docent-shade); overflow-y: auto;
+    &[open] { display: flex; flex-direction: column; gap: 10px; }
+    &::backdrop { background: rgba(0, 0, 0, .45); }
+    & .docent-settings-head { display: flex; align-items: center; justify-content: space-between; margin-right: -10px; }
+    & h2 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.4; }
+    & .docent-settings-head button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; }
+    & .docent-settings-head button:hover, & .docent-settings-foot button:hover { background: var(--docent-on); }
+    & .docent-setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 56px; }
+    & .docent-setting-name { flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px; }
+    & strong { font-size: 15px; font-weight: 500; }
+    & small { color: var(--docent-muted); font-size: 13px; }
+    & [role=switch] { flex: none; width: 44px; height: 44px; display: flex; align-items: center; }
+    & [role=switch]::before { content: ''; width: 44px; height: 26px; border-radius: 26px; background: radial-gradient(circle at 13px, var(--docent-soft) 9.5px, transparent 10.5px) var(--docent-off); }
+    & [role=switch][aria-checked=true]::before { background: radial-gradient(circle at 31px, var(--docent-bg) 9.5px, transparent 10.5px) var(--docent-text); }
+    & .docent-segments { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--docent-off); }
+    & .docent-segments button { height: 38px; padding: 0 12px; border-radius: 9px; color: var(--docent-soft); font-weight: 500; white-space: nowrap; }
+    & .docent-segments button[aria-pressed=true] { background: var(--docent-text); color: var(--docent-bg); }
+    & .docent-settings-foot { display: flex; flex-wrap: wrap; margin: 6px 0 0 -14px; }
+    & .docent-settings-foot button { height: 44px; padding: 0 14px; border-radius: 12px; color: var(--docent-soft); font-weight: 500; }
+  }
 
   /* Native fullscreen must not retain the header, the column or rounded corners.
      YouTube also uses [fullscreen] during the transition into and out of browser fullscreen. */
