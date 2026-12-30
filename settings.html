@@ -5,30 +5,69 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Docent · Settings</title>
   <style>
-    :root { color-scheme: dark; font: 13px/1.5 system-ui, sans-serif; background: #111113; color: #ededee; }
+    :root {
+      color-scheme: light dark; font: 13px/1.45 system-ui, sans-serif; font-optical-sizing: auto; background: var(--bg); color: var(--fg);
+      --ease: cubic-bezier(.23, 1, .32, 1);
+      --bg: #f8f8f6; --fg: #161618; --soft: #3f3f45; --muted: #5a5a61; --line: #dfdfda; --control: #e2e2dd; --control-hover: #d8d8d2; --edge: #85858a; --knob: #5a5a61; --on: #161618; --on-knob: #f8f8f6; --error: #b3121f;
+      transition: background-color .15s ease, color .15s ease;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0c0c0e; --fg: #f4f3f0; --soft: #c9c9ce; --muted: #a9a9af; --line: #29292d; --control: #232327; --control-hover: #2d2d32; --edge: #47474c; --knob: #c9c9ce; --on: #f4f3f0; --on-knob: #0c0c0e; --error: #ffa4a4; }
+    }
+    html[data-theme=light] {
+      color-scheme: light;
+      --bg: #f8f8f6; --fg: #161618; --soft: #3f3f45; --muted: #5a5a61; --line: #dfdfda; --control: #e2e2dd; --control-hover: #d8d8d2; --edge: #85858a; --knob: #5a5a61; --on: #161618; --on-knob: #f8f8f6; --error: #b3121f;
+    }
+    html[data-theme=dark] {
+      color-scheme: dark;
+      --bg: #0c0c0e; --fg: #f4f3f0; --soft: #c9c9ce; --muted: #a9a9af; --line: #29292d; --control: #232327; --control-hover: #2d2d32; --edge: #47474c; --knob: #c9c9ce; --on: #f4f3f0; --on-knob: #0c0c0e; --error: #ffa4a4;
+    }
     * { box-sizing: border-box; }
     body { margin: 0; }
-    main { max-width: 624px; margin: 0 auto; padding: 64px 24px 40px; }
-    header { margin-bottom: 32px; }
-    .brand, .detail, footer { color: #939398; font-size: 12px; }
-    .brand { margin: 0 0 10px; }
-    h1 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600; letter-spacing: -.025em; }
+    main { max-width: 624px; margin: 0 auto; padding: 32px 24px 24px; }
+    header { margin-bottom: 12px; }
+    .brand, .detail, footer { color: var(--muted); font-size: 12px; line-height: 1.4; }
+    .brand { margin: 0 0 4px; letter-spacing: .01em; }
+    h1 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 600; letter-spacing: -.02em; }
     fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-    .row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 0; border-bottom: 1px solid #29292d; }
-    .label { display: block; font-weight: 500; }
-    .detail { display: block; margin-top: 4px; }
-    legend { padding: 28px 0 0; color: #c5c5c9; font-weight: 500; }
-    input[type=checkbox] { appearance: none; position: relative; flex: none; margin: 0; width: 32px; height: 20px; border: 1px solid #47474c; border-radius: 99px; background: #343438; cursor: pointer; }
-    input[type=checkbox]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: #b3b3b8; }
-    input[type=checkbox]:checked { border-color: #e4e4e7; background: #e4e4e7; }
-    input[type=checkbox]:checked::after { left: 15px; background: #202023; }
-    input:focus-visible { outline: 2px solid #b9b9bf; outline-offset: 4px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+    .label { display: block; font-weight: 500; line-height: 1.4; }
+    .detail { display: block; margin-top: 2px; letter-spacing: .005em; }
+    legend { padding: 18px 0 4px; color: var(--soft); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+    input[type=checkbox] { appearance: none; position: relative; flex: none; margin: 0; width: 44px; height: 26px; border: 1px solid var(--edge); border-radius: 26px; background: var(--control); cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+    input[type=checkbox]::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--knob); transition: transform .18s var(--ease), background-color .15s ease; }
+    input[type=checkbox]:checked { border-color: var(--on); background: var(--on); }
+    input[type=checkbox]:checked::after { transform: translateX(18px); background: var(--on-knob); }
+    input[type=checkbox]:not(:disabled):active::after { transform: scale(.92); transition: transform .12s var(--ease), background-color .15s ease; }
+    input[type=checkbox]:checked:not(:disabled):active::after { transform: translateX(18px) scale(.92); }
+    select { flex: none; min-width: 156px; height: 38px; padding: 0 28px 0 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--control); color: inherit; font: inherit; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+    :is(input, select):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
     fieldset:disabled { opacity: .45; }
-    input:disabled { cursor: default; }
-    footer { display: flex; justify-content: space-between; gap: 24px; padding-top: 16px; }
+    fieldset:disabled fieldset { opacity: 1; }
+    :is(input, select):disabled { cursor: default; }
+    footer { padding-top: 14px; letter-spacing: .005em; }
     footer p { margin: 0; }
-    #status[data-error] { color: #ffa4a4; }
-    @media (max-width: 480px) { main { padding: 32px 20px; } .row, footer { gap: 16px; } }
+    #status { min-height: 1.4em; opacity: 1; transition: opacity .2s ease; }
+    #status:empty, #status[data-fading] { opacity: 0; }
+    #status[data-error] { color: var(--error); }
+    @media (hover: hover) and (pointer: fine) {
+      select:not(:disabled):hover { background: var(--control-hover); border-color: var(--muted); }
+      input[type=checkbox]:not(:disabled, :checked):hover { background: var(--control-hover); border-color: var(--muted); }
+      input[type=checkbox]:not(:disabled):checked:hover { background: var(--soft); border-color: var(--soft); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      input[type=checkbox]::after { transition: background-color .15s ease; }
+      input[type=checkbox]:not(:disabled):active::after { transform: none; transition: background-color .15s ease; }
+      input[type=checkbox]:checked:not(:disabled):active::after { transform: translateX(18px); }
+    }
+    @media (prefers-contrast: more) {
+      :root, html[data-theme=light] { --soft: #161618; --muted: #3a3a40; --line: #85858a; --edge: #161618; --knob: #161618; }
+      html[data-theme=dark] { --soft: #f4f3f0; --muted: #d4d4d8; --line: #686870; --edge: #f4f3f0; --knob: #f4f3f0; }
+    }
+    @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+      :root:not([data-theme=light]) { --soft: #f4f3f0; --muted: #d4d4d8; --line: #686870; --edge: #f4f3f0; --knob: #f4f3f0; }
+    }
+    @media (max-width: 480px) { main { padding: 24px 20px; } .row { gap: 16px; } }
   </style>
 </head>
 <body>
@@ -40,19 +79,47 @@
         <input id="enabled" type="checkbox" role="switch">
       </label>
       <fieldset id="preferences">
-        <legend>Video page</legend>
-        <label class="row">
-          <span><span class="label">Auto-scroll transcript</span><span class="detail">Follow the current line during playback.</span></span>
-          <input id="autoScroll" type="checkbox" role="switch">
-        </label>
-        <label class="row">
-          <span><span class="label">Show Dislike</span><span class="detail">Keep YouTube’s Dislike button next to Like.</span></span>
-          <input id="showDislike" type="checkbox" role="switch">
-        </label>
+        <fieldset>
+          <legend>Layout</legend>
+          <label class="row">
+            <span><span class="label">Shorts on Home</span><span class="detail">Always there on channel pages and in search.</span></span>
+            <input id="shorts" type="checkbox" role="switch">
+          </label>
+          <label class="row">
+            <span><span class="label">Theme</span></span>
+            <select id="theme"><option value="match">Match YouTube</option><option value="light">Light</option><option value="dark">Dark</option></select>
+          </label>
+          <label class="row">
+            <span><span class="label">Mini player</span><span class="detail">When you leave a video that is playing.</span></span>
+            <select id="mini"><option value="card">Card</option><option value="slim">Slim bar</option></select>
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>Video page</legend>
+          <label class="row">
+            <span><span class="label">Side panel opens on</span><span class="detail">When set to Chapters, stays closed if a video has none.</span></span>
+            <select id="panel"><option value="chapters">Chapters</option><option value="related">Up next</option><option value="closed">Closed</option></select>
+          </label>
+          <label class="row">
+            <span><span class="label">Remember theater mode</span><span class="detail">The next video opens the same way.</span></span>
+            <input id="theater" type="checkbox" role="switch">
+          </label>
+          <label class="row">
+            <span><span class="label">Auto-scroll transcript</span><span class="detail">Follow the current line during playback.</span></span>
+            <input id="autoScroll" type="checkbox" role="switch">
+          </label>
+          <label class="row">
+            <span><span class="label">Show Dislike</span><span class="detail">Keep YouTube’s Dislike button next to Like.</span></span>
+            <input id="showDislike" type="checkbox" role="switch">
+          </label>
+          <label class="row">
+            <span><span class="label">Cycle player options</span><span class="detail">Click speed or resolution to move to the next option, wrapping at the end. Off uses dropdowns.</span></span>
+            <input id="cyclePlayerOptions" type="checkbox" role="switch">
+          </label>
+        </fieldset>
       </fieldset>
     </fieldset>
     <footer>
-      <p>Requires YouTube’s dark theme.</p>
       <p id="status" role="status">Loading settings…</p>
     </footer>
   </main>
