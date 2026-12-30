@@ -7,7 +7,7 @@ const defaults = {
 // What the page may save. YouTube's own scripts can send the event too, so nothing else is stored.
 const savable = {
   shorts: [true, false], theme: ['match', 'light', 'dark'], panel: ['chapters', 'related', 'closed'],
-  mini: ['card', 'slim'], theater: [true, false], toured: [true],
+  mini: ['card', 'slim'], theater: [true, false], cyclePlayerOptions: [true, false], toured: [true],
 };
 // Videos taken off Keep watching: each id with how much of it had been watched.
 const isDropped = value => Array.isArray(value) && value.length <= 50 && value.every(entry => /^[\w-]{11}:\d{1,3}$/.test(entry));

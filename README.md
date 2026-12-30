@@ -2,7 +2,7 @@
 
 Docent is a Chrome extension that gives desktop YouTube a smaller interface, with three tabs on top and one side panel beside the video.
 
-This is an alpha. It requires Chrome 111 or newer and runs on `https://www.youtube.com/`.
+This is an alpha. It requires Chrome 120 or newer and runs on `https://www.youtube.com/`.
 
 ## What it changes
 

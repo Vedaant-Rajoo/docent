@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Docent for YouTube",
-  "version": "0.1.1",
-  "minimum_chrome_version": "111",
+  "version": "0.2.0",
+  "minimum_chrome_version": "120",
   "description": "A minimal YouTube layout with three tabs on top, one side panel beside the video, and light and dark themes.",
   "icons": { "128": "icons/icon128.png" },
   "permissions": ["storage"],
