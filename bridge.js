@@ -15,6 +15,8 @@ const refresh = () => chrome.storage.local.get(defaults)
   .then(settings => document.dispatchEvent(new CustomEvent('docent-settings', { detail: settings })))
   .catch(console.error);
 chrome.storage.local.onChanged.addListener(refresh);
+// docent.js runs in the main world and may register its listener after the initial storage read finishes.
+document.addEventListener('docent-ready', refresh);
 document.addEventListener('docent-open-settings', () => chrome.runtime.sendMessage({ type: 'open-options' }).catch(console.error));
 document.addEventListener('docent-disable', () => chrome.storage.local.set({ enabled: false }).catch(console.error));
 document.addEventListener('docent-save', ({ detail }) => {

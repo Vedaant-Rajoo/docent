@@ -1571,6 +1571,8 @@ document.addEventListener('docent-settings', ({ detail: next }) => {
     syncEnded();
   }
 });
+// Request settings in case bridge.js's initial storage read resolved before this listener attached.
+document.dispatchEvent(new Event('docent-ready'));
 
 // ratechange doesn't bubble, but a capturing listener on document still sees it.
 document.addEventListener('ratechange', syncPlayer, true);

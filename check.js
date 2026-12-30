@@ -13,8 +13,9 @@ const node = () => ({ dataset: {}, children: [], get firstChild() { return this.
   }
 } });
 const { subscriptions, unfinished, timeLeft } = vm.runInNewContext(`${fs.readFileSync(`${__dirname}/docent.js`, 'utf8')}\n({ subscriptions, unfinished, timeLeft })`, {
-  document: { createElement: node, addEventListener() {} },
+  document: { createElement: node, addEventListener() {}, dispatchEvent() {} },
   addEventListener() {},
+  Event,
   MutationObserver: class { observe() {} },
 });
 
@@ -134,6 +135,12 @@ async function check() {
   const added = { shorts: false, theme: 'match', panel: 'chapters', mini: 'card', theater: true };
   const kept = { toured: false, dropped: [] };
   assert.deepStrictEqual(plain(received.at(-1)), { enabled: false, autoScroll: true, showDislike: false, cyclePlayerOptions: false, ...added, ...kept });
+  // If docent.js attaches after bridge.js's initial storage read, docent-ready replays settings.
+  const beforeReady = received.length;
+  document.dispatchEvent(new Event('docent-ready'));
+  await setImmediate();
+  assert.strictEqual(received.length, beforeReady + 1, 'docent-ready asks bridge.js to resend settings');
+  assert.deepStrictEqual(plain(received.at(-1)), { enabled: false, autoScroll: true, showDislike: false, cyclePlayerOptions: false, ...added, ...kept });
   await local.set({ enabled: true, autoScroll: false, showDislike: false });
   await setImmediate();
   assert.deepStrictEqual(plain(received.at(-1)), { enabled: true, autoScroll: false, showDislike: false, cyclePlayerOptions: false, ...added, ...kept });
@@ -195,7 +202,10 @@ async function check() {
     MutationObserver: class { constructor(callback) { this.callback = (records = []) => callback(records); observers.push(this); } observe(target, options) { this.options = options; this.target = target; this.connected = true; } disconnect() { this.connected = false; } takeRecords() { return []; } },
     CustomEvent, setTimeout() {},
   });
+  let readySent = 0;
+  page.addEventListener('docent-ready', () => { readySent++; });
   vm.runInContext(fs.readFileSync(`${__dirname}/docent.js`, 'utf8'), main);
+  assert.strictEqual(readySent, 1, 'docent.js announces readiness after attaching its settings listener');
   for (const detail of ['broken', null, { enabled: 'false', autoScroll: true }, { enabled: false, autoScroll: 'true' }, { enabled: true }]) {
     page.dispatchEvent(new CustomEvent('docent-settings', { detail }));
   }

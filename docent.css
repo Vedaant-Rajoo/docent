@@ -427,6 +427,8 @@ html[data-docent]:not([data-docent-paused]) {
   }
   /* The three dots wait for the pointer or the keyboard. A touch screen has neither, so they stay. */
   @media (hover: hover) and (pointer: fine) {
+    & ytd-browse:is([page-subtype=home], [page-subtype=subscriptions], [page-subtype=channels]) ytd-rich-item-renderer :is(.ytLockupMetadataViewModelMenuButton, .yt-lockup-metadata-view-model__menu-button, ytd-rich-grid-media #menu),
+    & ytd-browse[page-subtype=channels] :is(ytd-grid-video-renderer, yt-lockup-view-model) :is(#menu, .ytLockupMetadataViewModelMenuButton, .yt-lockup-metadata-view-model__menu-button) { transition: opacity .15s ease; }
     & ytd-browse:is([page-subtype=home], [page-subtype=subscriptions], [page-subtype=channels]) ytd-rich-item-renderer:not(:hover, :focus-within, :has([aria-expanded=true])) :is(.ytLockupMetadataViewModelMenuButton, .yt-lockup-metadata-view-model__menu-button, ytd-rich-grid-media #menu) { opacity: 0; }
     & ytd-browse[page-subtype=channels] :is(ytd-grid-video-renderer, yt-lockup-view-model):not(:hover, :focus-within, :has([aria-expanded=true])) :is(#menu, .ytLockupMetadataViewModelMenuButton, .yt-lockup-metadata-view-model__menu-button) { opacity: 0; }
   }
@@ -645,15 +647,29 @@ html[data-docent]:not([data-docent-paused]) {
     & ytd-notification-multi-action-renderer { flex-direction: row; justify-content: space-between; aspect-ratio: auto; padding: 12px 12px 12px 18px !important; text-align: left; }
   }
 
-  /* Channel: the picture and name without a banner, then its sections as pills */
+  /* Channel: keep the banner cleanly faded into Docent's background, then its sections as pills */
   & ytd-browse[page-subtype=channels] {
-    & #page-header-banner, & #tabs-divider, & .ytTabShapeTabBar, & yt-tab-group-shape > div:not(:has(yt-tab-shape)) { display: none !important; }
+    & #page-header-banner, & #tabs-divider, & .ytTabShapeTabBar, & yt-tab-group-shape > div:not(:has(yt-tab-shape)),
+    & .ytLightContainerShapeRelativeContainer, & .ytCinematicContainerViewModelSeamlessVideoBannerOverlay { display: none !important; }
+    & .ytLightContainerShapeIsWide .ytLightContainerShapeMarginContainer { border-radius: 24px 24px 0 0 !important; clip-path: inset(0 round 24px 24px 0 0) !important; }
+    & .ytLightContainerShapeBottomGradient {
+      top: 0 !important; bottom: 0 !important; height: 100% !important;
+      background: linear-gradient(180deg, transparent 0%, transparent 26%, rgba(248, 248, 246, .62) 42%, var(--docent-bg) 54%) !important;
+    }
     & :is(#background, #backgroundFrontLayer, #backgroundRearLayer, tp-yt-app-header, #tabs-inner-container, #tabs-container, #page-header-container, tp-yt-app-toolbar) { background: transparent !important; box-shadow: none !important; }
     & :is(yt-page-header-renderer, tp-yt-paper-tabs#tabs) { box-sizing: border-box; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 var(--docent-gutter) !important; }
     & #page-header { padding: 20px 0 !important; }
     & .ytPageHeaderViewModelHeadlineImage, & .ytPageHeaderViewModelHeadlineImage :is(yt-avatar-shape, .ytSpecAvatarShapeHost, .ytSpecAvatarShapeAvatarSizeGiant, img, .ytSpecAvatarShapeImageOverlays) { width: 104px !important; height: 104px !important; }
     & .ytPageHeaderViewModelHeadlineImage { margin: 0 24px 0 0 !important; }
-    & .ytPageHeaderViewModelTitle :is(h1, span) { font: 600 30px/1.18 var(--docent-font) !important; letter-spacing: -.025em !important; font-optical-sizing: auto; }
+    & .ytPageHeaderViewModelTitle :is(h1, span), & .ytPageHeaderViewModelTitleOverlay :is(h1, span) { color: var(--docent-text) !important; font: 600 30px/1.18 var(--docent-font) !important; letter-spacing: -.025em !important; font-optical-sizing: auto; }
+    & :is(.ytPageHeaderViewModelDescription, yt-description-preview-view-model, .ytTruncatedTextViewModelHost, .ytPageHeaderViewModelAttribution) :is(span, p) { color: var(--docent-soft) !important; }
+    & :is(.ytPageHeaderViewModelDescription, yt-description-preview-view-model, .ytTruncatedTextViewModelHost, .ytPageHeaderViewModelAttribution) :is(button, .ytTruncatedTextViewModelMoreButton) { color: var(--docent-text) !important; }
+    & :is(.ytPageHeaderViewModelContentMetadata, .ytPageHeaderViewModelContentMetadataOverlay) :is(span, a, yt-icon, svg) { color: var(--docent-muted) !important; fill: currentColor !important; }
+    & ytd-channel-video-player-renderer {
+      & :is(#title, #title a, #content) { color: var(--docent-text) !important; --yt-endpoint-color: var(--docent-text); }
+      & :is(#description, #description span, #description yt-formatted-string) { color: var(--docent-soft) !important; }
+      & :is(#metadata-line, #metadata-line span, .more-button) { color: var(--docent-muted) !important; --yt-endpoint-color: var(--docent-muted); }
+    }
     @media (min-width: 801px) {
       & .ytPageHeaderViewModelHeadline > .ytPageHeaderViewModelHeadlineInfo { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; }
       & .ytPageHeaderViewModelHeadlineInfo > * { grid-column: 1; }
@@ -667,6 +683,9 @@ html[data-docent]:not([data-docent-paused]) {
     @media (hover: hover) and (pointer: fine) { & .ytTabShapeTab:hover { background: var(--docent-on); } }
     & .ytTabShapeTabSelected { background: var(--docent-text) !important; color: var(--docent-bg) !important; }
     & ytd-rich-grid-renderer > #header chip-bar-view-model { margin: 0 !important; padding: 16px 0 0 !important; background: transparent !important; }
+  }
+  &[data-docent-theme=dark] ytd-browse[page-subtype=channels] .ytLightContainerShapeBottomGradient {
+    background: linear-gradient(180deg, transparent 0%, transparent 28%, rgba(12, 12, 14, .65) 44%, var(--docent-bg) 56%) !important;
   }
 
   /* The column beside the video shows one of YouTube's components at a time, under Docent's tabs. */
@@ -686,11 +705,11 @@ html[data-docent]:not([data-docent-paused]) {
   }
   & ytd-watch-flexy :is(#secondary-inner, #primary :is(#panels, #chat-container)) { box-sizing: border-box; display: flex; flex-direction: column; background: var(--docent-card); border: 0; border-radius: 16px; overflow: hidden; }
   & ytd-watch-flexy #secondary-inner { padding: 10px 8px 0; }
-  & #docent-tabs { flex: none; order: -1; display: flex; align-items: flex-start; justify-content: space-between; padding-bottom: 8px; }
-  & #docent-tabs .docent-tab-list { display: flex; flex-wrap: wrap; gap: 1px; }
-  & #docent-close { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; color: var(--docent-muted); }
+  & #docent-tabs { flex: none; order: -1; display: flex; align-items: flex-start; justify-content: space-between; gap: 2px; padding-bottom: 8px; }
+  & #docent-tabs .docent-tab-list { display: flex; flex-wrap: wrap; gap: 2px; }
+  & #docent-close { flex: none; width: 36px; height: 38px; display: grid; place-items: center; border-radius: 10px; color: var(--docent-muted); }
   @media (hover: hover) and (pointer: fine) { & #docent-close:hover { background: var(--docent-on); } }
-  & .docent-tab-list button { height: 40px; padding: 0 10px; border-radius: 10px; color: var(--docent-soft); font-weight: 500; white-space: nowrap; }
+  & .docent-tab-list button { height: 38px; padding: 0 8px; border-radius: 10px; color: var(--docent-soft); font-size: 13.5px; font-weight: 500; white-space: nowrap; }
   @media (hover: hover) and (pointer: fine) { & .docent-tab-list button:not([aria-selected=true], [aria-pressed=true]):hover { background: var(--docent-on); } }
   & .docent-tab-list button:is([aria-selected=true], [aria-pressed=true]) { background: var(--docent-text); color: var(--docent-bg); }
   /* At narrow widths YouTube moves panels and chat below the player. Bound those too. */
