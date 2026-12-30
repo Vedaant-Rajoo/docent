@@ -3,6 +3,7 @@
 html[data-docent] {
   color-scheme: light;
   --docent-ease: cubic-bezier(.23, 1, .32, 1);
+  --docent-ease-in-out: cubic-bezier(.77, 0, .175, 1);
   --docent-font: system-ui, -apple-system, Roboto, Arial, sans-serif;
   /* Past 2040px the page stays centred. The header lines up with it. */
   --docent-columns: repeat(auto-fill, minmax(max(min(250px, 100%), (100% - 100px) / 6), 1fr)); --docent-gutter: max(40px, (100% - 2040px) / 2); --docent-edge: max(32px, (100% - 2040px) / 2 - 8px);
@@ -87,6 +88,7 @@ html[data-docent] {
     opacity: 0; transform: scale(.96); visibility: hidden; pointer-events: none;
     transition: opacity .12s var(--docent-ease), transform .12s var(--docent-ease), visibility .12s allow-discrete;
     &[data-open] { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition-duration: .15s; }
+    &[data-docent-still] { transition: none; }
     @starting-style { &[data-open] { opacity: 0; transform: scale(.96); } }
   }
   & .docent-sep { height: 1px; margin: 6px 8px; border: 0; background: var(--docent-on); }
@@ -143,6 +145,7 @@ html[data-docent] {
 
   /* Docent's section above YouTube's page. The page manager lays its pages out in a row. */
   & ytd-page-manager#page-manager:has(> #docent-top) { display: block !important; }
+  &[data-docent-to-watch] #docent-top { display: none !important; }
   & #docent-top { padding: 16px var(--docent-gutter) 0; }
   & #docent-top h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; }
   & #docent-keep {
@@ -158,6 +161,7 @@ html[data-docent] {
     & .docent-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-right: 44px; color: var(--docent-text); font-size: 14px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
     & button { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; color: var(--docent-soft); }
     @media (hover: hover) and (pointer: fine) {
+      & button { transition: background-color .15s ease, color .15s ease, opacity .15s ease, transform .16s var(--docent-ease); }
       & button:hover { background: var(--docent-on); color: var(--docent-text); }
       & .docent-keep-card:not(:hover, :focus-within) button { opacity: 0; }
     }
@@ -207,7 +211,7 @@ html[data-docent] {
     & :is(.ytp-miniplayer-close-button, .ytp-miniplayer-expand-watch-page-button, .ytp-miniplayer-controls, .ytp-chrome-bottom, .ytp-chrome-top, .ytp-gradient-bottom, .ytp-gradient-top, .ytp-miniplayer-scrim, .ytp-progress-bar-container, .ytp-ad-persistent-progress-bar-container, .ytp-miniplayer-ui .ytp-time-display, .ytp-overlays-container, .ytp-ce-element, .ytp-paid-content-overlay, .ytp-watermark, .ytp-cued-thumbnail-overlay) { display: none !important; }
     & :is(.ytdMiniplayerComponentContent, .ytdMiniplayerComponentDraggable) { position: relative !important; width: 100% !important; height: auto !important; min-height: 0 !important; border-radius: 0 !important; background: transparent !important; overflow: hidden !important; }
     & .ytdMiniplayerComponentContent {
-      transition: opacity .2s var(--docent-ease), transform .22s var(--docent-ease);
+      transition: opacity .2s var(--docent-ease), transform .2s var(--docent-ease);
       @starting-style { opacity: 0; transform: translateY(10px) scale(.97); }
     }
     & .ytdMiniplayerComponentDraggable { cursor: default !important; transform: none !important; }
@@ -230,7 +234,6 @@ html[data-docent] {
   & #docent-mini-left { flex: none; padding-left: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   & #docent-mini-controls { grid-area: 1 / 2 / 3; display: flex; align-items: center; gap: 2px; }
   & :is(#docent-mini-controls, #docent-mini-top) button { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; color: var(--docent-soft); }
-  & :is(#docent-mini-controls, #docent-mini-top) button:active { transform: scale(.94); transition: background-color .15s ease, color .15s ease, transform .1s ease-out; }
   @media (hover: hover) and (pointer: fine) { & :is(#docent-mini-controls, #docent-mini-top) button:hover { background: var(--docent-on); color: var(--docent-text); } }
   & #docent-mini-top {
     position: absolute; z-index: 60; right: 8px; top: 8px; display: flex; gap: 2px; padding: 2px; border-radius: 12px;
@@ -238,7 +241,7 @@ html[data-docent] {
     & button { color: var(--docent-text); }
   }
   & #docent-mini-progress { position: absolute; z-index: 60; left: 0; top: calc(min(368px, 100vw - 32px) * 9 / 16 - 3px); width: 100%; height: 3px; background: rgba(12, 12, 14, .48); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); pointer-events: none; }
-  & #docent-mini-progress span { display: block; height: 100%; background: var(--docent-accent); transition: width .25s linear; }
+  & #docent-mini-progress span { display: block; width: 100%; height: 100%; background: var(--docent-accent); transform: scaleX(0); transform-origin: left; transition: transform .25s linear; }
   &:not([data-docent-mini=slim]) #docent-mini-size { display: none; }
   &[data-docent-mini=slim] {
     & :is(#docent-mini-next, #docent-mini-top) { display: none; }
@@ -257,9 +260,9 @@ html[data-docent] {
   /* Notes in a corner. They leave the way they came. */
   & #docent-toast {
     position: fixed; z-index: 2300; left: 24px; bottom: 24px; max-width: calc(100% - 48px); box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 2px 18px; border-radius: 14px; background: var(--docent-raise); box-shadow: var(--docent-shade);
-    transition: opacity .22s var(--docent-ease), transform .22s var(--docent-ease); @starting-style { opacity: 0; transform: translateY(12px); }
+    transition: opacity .22s ease, transform .22s ease; @starting-style { opacity: 0; transform: translateY(40%); }
     &[data-corner=right] { left: auto; right: 24px; }
-    &[data-leaving] { opacity: 0; transform: translateY(12px); pointer-events: none; transition-duration: .16s; }
+    &[data-leaving] { opacity: 0; transform: translateY(40%); pointer-events: none; transition-duration: .16s; }
     &:has(button) { padding: 4px 4px 4px 18px; }
     & button { height: 44px; padding: 0 14px; border-radius: 11px; font-weight: 600; }
     @media (hover: hover) and (pointer: fine) { & button:hover { background: var(--docent-on); } }
@@ -292,14 +295,21 @@ html[data-docent] {
     & [role=switch] { position: relative; flex: none; width: 44px; height: 44px; display: flex; align-items: center; border-radius: 12px; }
     & [role=switch]::before { content: ''; width: 44px; height: 26px; border-radius: 26px; background: var(--docent-off); transition: background-color .15s ease; }
     & [role=switch]::after { content: ''; position: absolute; left: 3px; top: 12px; width: 20px; height: 20px; border-radius: 50%; background: var(--docent-soft); transition: transform .18s var(--docent-ease), background-color .15s ease; }
-    & [role=switch]:active::after { transform: scale(.92); }
+    & [role=switch]:active::after { transform: scale(.92); transition: transform .12s var(--docent-ease), background-color .15s ease; }
     & [role=switch][aria-checked=true]::before { background: var(--docent-text); }
     & [role=switch][aria-checked=true]::after { transform: translateX(18px); background: var(--docent-bg); }
-    & [role=switch][aria-checked=true]:active::after { transform: translateX(18px) scale(.92); }
-    & .docent-segments { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--docent-off); }
-    & .docent-segments button { height: 38px; padding: 0 12px; border-radius: 9px; color: var(--docent-soft); font-weight: 500; white-space: nowrap; }
+    & [role=switch][aria-checked=true]:active::after { transform: translateX(18px) scale(.92); transition: transform .12s var(--docent-ease), background-color .15s ease; }
+    & .docent-segments { position: relative; display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--docent-off); }
+    & .docent-segments button { height: 38px; padding: 0 12px; border-radius: 9px; color: var(--docent-soft); font-weight: 500; white-space: nowrap; transition: color .15s ease, transform .16s var(--docent-ease); }
     @media (hover: hover) and (pointer: fine) { & .docent-segments button:not([aria-pressed=true]):hover { color: var(--docent-text); } }
     & .docent-segments button[aria-pressed=true] { background: var(--docent-text); color: var(--docent-bg); }
+    & .docent-segments[data-sliding] button[aria-pressed=true] { background: transparent; color: transparent; }
+    & .docent-segments-active {
+      position: absolute; inset: 3px; display: flex; gap: 2px; pointer-events: none;
+      clip-path: inset(0 100% 0 0 round 9px); transition: clip-path .22s var(--docent-ease-in-out);
+      & span { display: flex; align-items: center; justify-content: center; height: 38px; padding: 0 12px; border-radius: 9px; background: var(--docent-text); color: var(--docent-bg); font-weight: 500; white-space: nowrap; }
+    }
+    & .docent-segments[data-still] .docent-segments-active { transition: none; }
     & .docent-settings-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px; margin: 4px -10px -8px; }
     & .docent-settings-foot button { height: 44px; padding: 0 10px; border-radius: 12px; color: var(--docent-soft); font-size: 13.5px; font-weight: 500; white-space: nowrap; }
   }
@@ -317,6 +327,13 @@ html[data-docent] {
     @media (hover: hover) and (pointer: fine) { & .docent-tour-head button:hover { background: var(--docent-on); } }
     & h1 { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.22; letter-spacing: -.02em; text-wrap: balance; }
     & .docent-moved { display: flex; align-items: center; gap: 16px; }
+    &[open]:not([data-docent-still]) .docent-moved {
+      animation: docent-tour-in .28s var(--docent-ease) backwards;
+      &:nth-child(2) { animation-delay: 30ms; }
+      &:nth-child(3) { animation-delay: 65ms; }
+      &:nth-child(4) { animation-delay: 95ms; }
+      &:nth-child(5) { animation-delay: 120ms; }
+    }
     & .docent-moved-icon { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--docent-on); }
     & .docent-moved > :last-child { display: flex; flex-direction: column; gap: 2px; color: var(--docent-muted); }
     & .docent-moved strong { color: var(--docent-text); }
@@ -410,6 +427,8 @@ html[data-docent]:not([data-docent-paused]) {
   }
   /* The three dots wait for the pointer or the keyboard. A touch screen has neither, so they stay. */
   @media (hover: hover) and (pointer: fine) {
+    & ytd-browse:is([page-subtype=home], [page-subtype=subscriptions], [page-subtype=channels]) ytd-rich-item-renderer :is(.ytLockupMetadataViewModelMenuButton, .yt-lockup-metadata-view-model__menu-button, ytd-rich-grid-media #menu),
+    & ytd-browse[page-subtype=channels] :is(ytd-grid-video-renderer, yt-lockup-view-model) :is(#menu, .ytLockupMetadataViewModelMenuButton, .yt-lockup-metadata-view-model__menu-button) { transition: opacity .15s ease; }
     & ytd-browse:is([page-subtype=home], [page-subtype=subscriptions], [page-subtype=channels]) ytd-rich-item-renderer:not(:hover, :focus-within, :has([aria-expanded=true])) :is(.ytLockupMetadataViewModelMenuButton, .yt-lockup-metadata-view-model__menu-button, ytd-rich-grid-media #menu) { opacity: 0; }
     & ytd-browse[page-subtype=channels] :is(ytd-grid-video-renderer, yt-lockup-view-model):not(:hover, :focus-within, :has([aria-expanded=true])) :is(#menu, .ytLockupMetadataViewModelMenuButton, .yt-lockup-metadata-view-model__menu-button) { opacity: 0; }
   }
@@ -628,15 +647,29 @@ html[data-docent]:not([data-docent-paused]) {
     & ytd-notification-multi-action-renderer { flex-direction: row; justify-content: space-between; aspect-ratio: auto; padding: 12px 12px 12px 18px !important; text-align: left; }
   }
 
-  /* Channel: the picture and name without a banner, then its sections as pills */
+  /* Channel: keep the banner cleanly faded into Docent's background, then its sections as pills */
   & ytd-browse[page-subtype=channels] {
-    & #page-header-banner, & #tabs-divider, & .ytTabShapeTabBar, & yt-tab-group-shape > div:not(:has(yt-tab-shape)) { display: none !important; }
+    & #page-header-banner, & #tabs-divider, & .ytTabShapeTabBar, & yt-tab-group-shape > div:not(:has(yt-tab-shape)),
+    & .ytLightContainerShapeRelativeContainer, & .ytCinematicContainerViewModelSeamlessVideoBannerOverlay { display: none !important; }
+    & .ytLightContainerShapeIsWide .ytLightContainerShapeMarginContainer { border-radius: 24px 24px 0 0 !important; clip-path: inset(0 round 24px 24px 0 0) !important; }
+    & .ytLightContainerShapeBottomGradient {
+      top: 0 !important; bottom: 0 !important; height: 100% !important;
+      background: linear-gradient(180deg, transparent 0%, transparent 26%, rgba(248, 248, 246, .62) 42%, var(--docent-bg) 54%) !important;
+    }
     & :is(#background, #backgroundFrontLayer, #backgroundRearLayer, tp-yt-app-header, #tabs-inner-container, #tabs-container, #page-header-container, tp-yt-app-toolbar) { background: transparent !important; box-shadow: none !important; }
     & :is(yt-page-header-renderer, tp-yt-paper-tabs#tabs) { box-sizing: border-box; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 var(--docent-gutter) !important; }
     & #page-header { padding: 20px 0 !important; }
     & .ytPageHeaderViewModelHeadlineImage, & .ytPageHeaderViewModelHeadlineImage :is(yt-avatar-shape, .ytSpecAvatarShapeHost, .ytSpecAvatarShapeAvatarSizeGiant, img, .ytSpecAvatarShapeImageOverlays) { width: 104px !important; height: 104px !important; }
     & .ytPageHeaderViewModelHeadlineImage { margin: 0 24px 0 0 !important; }
-    & .ytPageHeaderViewModelTitle :is(h1, span) { font: 600 30px/1.18 var(--docent-font) !important; letter-spacing: -.025em !important; font-optical-sizing: auto; }
+    & .ytPageHeaderViewModelTitle :is(h1, span), & .ytPageHeaderViewModelTitleOverlay :is(h1, span) { color: var(--docent-text) !important; font: 600 30px/1.18 var(--docent-font) !important; letter-spacing: -.025em !important; font-optical-sizing: auto; }
+    & :is(.ytPageHeaderViewModelDescription, yt-description-preview-view-model, .ytTruncatedTextViewModelHost, .ytPageHeaderViewModelAttribution) :is(span, p) { color: var(--docent-soft) !important; }
+    & :is(.ytPageHeaderViewModelDescription, yt-description-preview-view-model, .ytTruncatedTextViewModelHost, .ytPageHeaderViewModelAttribution) :is(button, .ytTruncatedTextViewModelMoreButton) { color: var(--docent-text) !important; }
+    & :is(.ytPageHeaderViewModelContentMetadata, .ytPageHeaderViewModelContentMetadataOverlay) :is(span, a, yt-icon, svg) { color: var(--docent-muted) !important; fill: currentColor !important; }
+    & ytd-channel-video-player-renderer {
+      & :is(#title, #title a, #content) { color: var(--docent-text) !important; --yt-endpoint-color: var(--docent-text); }
+      & :is(#description, #description span, #description yt-formatted-string) { color: var(--docent-soft) !important; }
+      & :is(#metadata-line, #metadata-line span, .more-button) { color: var(--docent-muted) !important; --yt-endpoint-color: var(--docent-muted); }
+    }
     @media (min-width: 801px) {
       & .ytPageHeaderViewModelHeadline > .ytPageHeaderViewModelHeadlineInfo { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; }
       & .ytPageHeaderViewModelHeadlineInfo > * { grid-column: 1; }
@@ -650,6 +683,9 @@ html[data-docent]:not([data-docent-paused]) {
     @media (hover: hover) and (pointer: fine) { & .ytTabShapeTab:hover { background: var(--docent-on); } }
     & .ytTabShapeTabSelected { background: var(--docent-text) !important; color: var(--docent-bg) !important; }
     & ytd-rich-grid-renderer > #header chip-bar-view-model { margin: 0 !important; padding: 16px 0 0 !important; background: transparent !important; }
+  }
+  &[data-docent-theme=dark] ytd-browse[page-subtype=channels] .ytLightContainerShapeBottomGradient {
+    background: linear-gradient(180deg, transparent 0%, transparent 28%, rgba(12, 12, 14, .65) 44%, var(--docent-bg) 56%) !important;
   }
 
   /* The column beside the video shows one of YouTube's components at a time, under Docent's tabs. */
@@ -669,11 +705,11 @@ html[data-docent]:not([data-docent-paused]) {
   }
   & ytd-watch-flexy :is(#secondary-inner, #primary :is(#panels, #chat-container)) { box-sizing: border-box; display: flex; flex-direction: column; background: var(--docent-card); border: 0; border-radius: 16px; overflow: hidden; }
   & ytd-watch-flexy #secondary-inner { padding: 10px 8px 0; }
-  & #docent-tabs { flex: none; order: -1; display: flex; align-items: flex-start; justify-content: space-between; padding-bottom: 8px; }
-  & #docent-tabs .docent-tab-list { display: flex; flex-wrap: wrap; gap: 1px; }
-  & #docent-close { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; color: var(--docent-muted); }
+  & #docent-tabs { flex: none; order: -1; display: flex; align-items: flex-start; justify-content: space-between; gap: 2px; padding-bottom: 8px; }
+  & #docent-tabs .docent-tab-list { display: flex; flex-wrap: wrap; gap: 2px; }
+  & #docent-close { flex: none; width: 36px; height: 38px; display: grid; place-items: center; border-radius: 10px; color: var(--docent-muted); }
   @media (hover: hover) and (pointer: fine) { & #docent-close:hover { background: var(--docent-on); } }
-  & .docent-tab-list button { height: 40px; padding: 0 10px; border-radius: 10px; color: var(--docent-soft); font-weight: 500; white-space: nowrap; }
+  & .docent-tab-list button { height: 38px; padding: 0 8px; border-radius: 10px; color: var(--docent-soft); font-size: 13.5px; font-weight: 500; white-space: nowrap; }
   @media (hover: hover) and (pointer: fine) { & .docent-tab-list button:not([aria-selected=true], [aria-pressed=true]):hover { background: var(--docent-on); } }
   & .docent-tab-list button:is([aria-selected=true], [aria-pressed=true]) { background: var(--docent-text); color: var(--docent-bg); }
   /* At narrow widths YouTube moves panels and chat below the player. Bound those too. */
@@ -711,10 +747,10 @@ html[data-docent]:not([data-docent-paused]) {
   & #docent-autoplay button { position: relative; flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; }
   & #docent-autoplay button::before { content: ''; width: 40px; height: 24px; border-radius: 24px; background: var(--docent-off); transition: background-color .15s ease; }
   & #docent-autoplay button::after { content: ''; position: absolute; left: 5px; top: 13px; width: 18px; height: 18px; border-radius: 50%; background: var(--docent-soft); transition: transform .18s var(--docent-ease), background-color .15s ease; }
-  & #docent-autoplay button:active::after { transform: scale(.92); }
+  & #docent-autoplay button:active::after { transform: scale(.92); transition: transform .12s var(--docent-ease), background-color .15s ease; }
   & #docent-autoplay button[aria-checked=true]::before { background: var(--docent-text); }
   & #docent-autoplay button[aria-checked=true]::after { transform: translateX(16px); background: var(--docent-bg); }
-  & #docent-autoplay button[aria-checked=true]:active::after { transform: translateX(16px) scale(.92); }
+  & #docent-autoplay button[aria-checked=true]:active::after { transform: translateX(16px) scale(.92); transition: transform .12s var(--docent-ease), background-color .15s ease; }
   /* Up next: small stills beside their titles */
   & #related :is(yt-lockup-view-model, ytd-compact-video-renderer) { display: block; margin: 0 !important; padding: 8px; border-radius: 12px; }
   @media (hover: hover) and (pointer: fine) { & #related :is(yt-lockup-view-model, ytd-compact-video-renderer):hover { background: var(--docent-on); } }
@@ -1007,6 +1043,7 @@ html[data-docent]:not([data-docent-paused]) {
 }
 
 @keyframes docent-pulse { 50% { opacity: .55; } }
+@keyframes docent-tour-in { from { opacity: 0; transform: translateY(8px); } }
 
 html[data-docent] {
   /* Someone who asked for less motion gets fades alone. */
@@ -1016,14 +1053,13 @@ html[data-docent] {
       @starting-style { transform: none !important; }
     }
     & :is(a, button, .docent-picker):active { transform: none !important; }
-    & #docent-mini-progress span { transition: none !important; }
-    & .docent-bone { animation: none !important; }
+    & #docent-mini-progress span, & .docent-segments-active { transition: none !important; }
+    & .docent-bone, & #docent-tour[open]:not([data-docent-still]) .docent-moved { animation: none !important; }
     & #docent-more-button svg { transition: none !important; }
-    & [role=switch]::after, & #docent-autoplay button::after { transition: background-color .15s ease !important; }
+    & [role=switch]::after, & [role=switch]:active::after, & #docent-autoplay button::after, & #docent-autoplay button:active::after { transition: background-color .15s ease !important; }
     & [role=switch]:not([aria-checked=true]):active::after, & #docent-autoplay button:not([aria-checked=true]):active::after { transform: none !important; }
     & #docent-settings [role=switch][aria-checked=true]:active::after { transform: translateX(18px) !important; }
     & #docent-autoplay button[aria-checked=true]:active::after { transform: translateX(16px) !important; }
-    & #docent-ended, & #docent-ended[data-leaving] { transition: none !important; transform: none !important; }
   }
 
   /* Someone who asked for less transparency or more contrast gets solid surfaces and crisp borders. */

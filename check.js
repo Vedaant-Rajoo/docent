@@ -13,8 +13,9 @@ const node = () => ({ dataset: {}, children: [], get firstChild() { return this.
   }
 } });
 const { subscriptions, unfinished, timeLeft } = vm.runInNewContext(`${fs.readFileSync(`${__dirname}/docent.js`, 'utf8')}\n({ subscriptions, unfinished, timeLeft })`, {
-  document: { createElement: node, addEventListener() {} },
+  document: { createElement: node, addEventListener() {}, dispatchEvent() {} },
   addEventListener() {},
+  Event,
   MutationObserver: class { observe() {} },
 });
 
@@ -134,6 +135,12 @@ async function check() {
   const added = { shorts: false, theme: 'match', panel: 'chapters', mini: 'card', theater: true };
   const kept = { toured: false, dropped: [] };
   assert.deepStrictEqual(plain(received.at(-1)), { enabled: false, autoScroll: true, showDislike: false, cyclePlayerOptions: false, ...added, ...kept });
+  // If docent.js attaches after bridge.js's initial storage read, docent-ready replays settings.
+  const beforeReady = received.length;
+  document.dispatchEvent(new Event('docent-ready'));
+  await setImmediate();
+  assert.strictEqual(received.length, beforeReady + 1, 'docent-ready asks bridge.js to resend settings');
+  assert.deepStrictEqual(plain(received.at(-1)), { enabled: false, autoScroll: true, showDislike: false, cyclePlayerOptions: false, ...added, ...kept });
   await local.set({ enabled: true, autoScroll: false, showDislike: false });
   await setImmediate();
   assert.deepStrictEqual(plain(received.at(-1)), { enabled: true, autoScroll: false, showDislike: false, cyclePlayerOptions: false, ...added, ...kept });
@@ -195,7 +202,10 @@ async function check() {
     MutationObserver: class { constructor(callback) { this.callback = (records = []) => callback(records); observers.push(this); } observe(target, options) { this.options = options; this.target = target; this.connected = true; } disconnect() { this.connected = false; } takeRecords() { return []; } },
     CustomEvent, setTimeout() {},
   });
+  let readySent = 0;
+  page.addEventListener('docent-ready', () => { readySent++; });
   vm.runInContext(fs.readFileSync(`${__dirname}/docent.js`, 'utf8'), main);
+  assert.strictEqual(readySent, 1, 'docent.js announces readiness after attaching its settings listener');
   for (const detail of ['broken', null, { enabled: 'false', autoScroll: true }, { enabled: false, autoScroll: 'true' }, { enabled: true }]) {
     page.dispatchEvent(new CustomEvent('docent-settings', { detail }));
   }
@@ -453,6 +463,19 @@ async function check() {
   assert.deepStrictEqual(chosen(), ['Shorts on Home', 'Light', 'Chapters', 'Slim bar', 'Cycle', 'Remember theater mode']);
   assert.strictEqual(buttons().find(button => button.textContent === 'Cycle').ariaPressed, 'true', 'boolean segmented controls use aria-pressed');
   assert.strictEqual(buttons().find(button => button.textContent === 'Cycle').ariaChecked, undefined);
+  // Segmented controls clip a mirrored active pill overlay onto the chosen option when measured.
+  const themeGroup = dialog.querySelectorAll('.docent-segments')[0];
+  const themeOverlay = themeGroup.querySelector('.docent-segments-active');
+  assert.strictEqual(themeOverlay.ariaHidden, 'true');
+  themeOverlay.offsetWidth = 220;
+  const themeButtons = themeGroup.querySelectorAll('button');
+  themeButtons[0].offsetLeft = 3; themeButtons[0].offsetWidth = 100;
+  themeButtons[1].offsetLeft = 105; themeButtons[1].offsetWidth = 56;
+  themeButtons[2].offsetLeft = 163; themeButtons[2].offsetWidth = 56;
+  vm.runInContext('syncSettings()', main);
+  assert.strictEqual(themeGroup.hasAttribute('data-sliding'), true);
+  assert.strictEqual(themeOverlay.style.clipPath, 'inset(0 62px 0 102px round 9px)');
+  themeOverlay.offsetWidth = 0;
   assert.strictEqual(byId('docent-settings'), dialog, 'a saved choice keeps the dialog open');
   assert.strictEqual(attributes.has('dark'), true, 'YouTube\'s <html dark> stays untouched so its router never triggers ?themeRefresh=1');
   assert.strictEqual(attributes.has('light'), false);
@@ -531,7 +554,7 @@ async function check() {
   assert.ok(menuPanel.querySelectorAll('.docent-menu-item').every(entry => entry.getAttribute('role') === 'menuitem'));
   account.onclick({ detail: 0 });
   const menuItems = menuPanel.querySelectorAll('.docent-menu-item');
-  assert.deepStrictEqual([menuPanel.hasAttribute('data-open'), menuPanel.inert, account.ariaExpanded, page.activeElement], [true, false, 'true', menuItems[0]]);
+  assert.deepStrictEqual([menuPanel.hasAttribute('data-open'), menuPanel.hasAttribute('data-docent-still'), menuPanel.inert, account.ariaExpanded, page.activeElement], [true, true, false, 'true', menuItems[0]]);
   const downEv = fireKey(menuPanel, { key: 'ArrowDown' });
   assert.deepStrictEqual([downEv.defaultPrevented, downEv.stopped, page.activeElement], [true, true, menuItems[1]]);
   fireKey(menuPanel, { key: 'End' });
@@ -547,8 +570,9 @@ async function check() {
   press(false);
   assert.deepStrictEqual([menuPanel.hasAttribute('data-open'), menuPanel.inert, account.ariaExpanded], [false, true, 'false']);
   account.onclick({ detail: 1 });
+  assert.strictEqual(menuPanel.hasAttribute('data-docent-still'), false, 'pointer menu open eases in');
   const escEv = fireKey(windowTarget, { key: 'Escape' });
-  assert.deepStrictEqual([escEv.defaultPrevented, escEv.stopped, menuPanel.hasAttribute('data-open'), page.activeElement], [true, true, false, account], 'Escape closes the menu and stops propagation');
+  assert.deepStrictEqual([escEv.defaultPrevented, escEv.stopped, menuPanel.hasAttribute('data-open'), menuPanel.hasAttribute('data-docent-still'), page.activeElement], [true, true, false, true, account], 'Escape closes the menu instantly and stops propagation');
   account.onclick({ detail: 0 });
   const focusOutInside = new Event('focusout');
   focusOutInside.relatedTarget = menuItems[1];
@@ -587,12 +611,13 @@ async function check() {
   moreMenu.closest = () => chipsHeader;
   assert.deepStrictEqual([moreMenu.getAttribute('role'), moreMenu.inert, moreButton.ariaHasPopup, moreButton.getAttribute('aria-controls')], ['menu', true, 'menu', 'docent-more-menu']);
   moreButton.onclick({ detail: 0 });
-  assert.deepStrictEqual([moreMenu.hasAttribute('data-open'), moreMenu.hasAttribute('data-flip'), moreMenu.children.length, page.activeElement === moreMenu.children[0]], [true, true, 2, true]);
+  assert.deepStrictEqual([moreMenu.hasAttribute('data-open'), moreMenu.hasAttribute('data-docent-still'), moreMenu.hasAttribute('data-flip'), moreMenu.children.length, page.activeElement === moreMenu.children[0]], [true, true, true, 2, true]);
   assert.ok(moreMenu.children.every(item => item.getAttribute('role') === 'menuitem'));
   const moreEsc = fireKey(windowTarget, { key: 'Escape' });
-  assert.deepStrictEqual([moreEsc.defaultPrevented, moreEsc.stopped, moreMenu.hasAttribute('data-open'), page.activeElement === moreButton], [true, true, false, true]);
+  assert.deepStrictEqual([moreEsc.defaultPrevented, moreEsc.stopped, moreMenu.hasAttribute('data-open'), moreMenu.hasAttribute('data-docent-still'), page.activeElement === moreButton], [true, true, false, true, true]);
   moreRight = 320;
   moreButton.onclick({ detail: 1 });
+  assert.strictEqual(moreMenu.hasAttribute('data-docent-still'), false);
   assert.strictEqual(moreMenu.hasAttribute('data-flip'), false);
   moreButton.onclick({ detail: 1 });
   page.querySelector = selector => shellNode(selector) ?? null;
@@ -1546,7 +1571,10 @@ async function check() {
   vm.runInContext('syncEnded()', main);
   assert.strictEqual('leaving' in endedCard.dataset, false, 're-ending cancels the exit fade');
   endedState = 1;
+  reducedMotion = true;
   vm.runInContext('syncEnded()', main);
+  assert.strictEqual('leaving' in endedCard.dataset, true, 'reduced motion keeps the opacity fade before removal');
+  reducedMotion = false;
   timers.pop()();
   assert.strictEqual(byId('docent-ended'), undefined, 'ended card is removed after exit fade');
   // Slim mini-player suppresses #docent-ended completely.
@@ -1571,6 +1599,11 @@ async function check() {
   assert.deepStrictEqual(items.children.map(entry => entry.textContent), ['Open in mini player']);
   openPopup(false);
   assert.strictEqual(items.children.length, 0);
+  // Navigating from Home to Watch sets a CSS-only flag to hide Keep watching without mutating the page manager.
+  page.dispatchEvent(new CustomEvent('yt-navigate-start', { detail: { pageType: 'watch' } }));
+  assert.strictEqual(attributes.has('data-docent-to-watch'), true);
+  page.dispatchEvent(new Event('yt-navigate-error'));
+  assert.strictEqual(attributes.has('data-docent-to-watch'), false);
 
   // The options page saves changes and follows a toggle made from another extension surface.
   const inputs = Object.fromEntries(['enabled', 'autoScroll', 'showDislike', 'cyclePlayerOptions', ...Object.keys(added)].map(id => [id, { id }]));
