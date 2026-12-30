@@ -178,7 +178,10 @@ const themeChat = () => {
 const applyTheme = () => {
   const root = document.documentElement;
   youtubeDark ??= root.hasAttribute('dark');
-  const dark = settings?.enabled && ['light', 'dark'].includes(settings.theme) ? settings.theme === 'dark' : youtubeDark;
+  const forced = settings?.enabled && ['light', 'dark'].includes(settings.theme);
+  const dark = forced ? settings.theme === 'dark' : youtubeDark;
+  // Some of YouTube's colors keep the theme the page was served with unless this mark names the other.
+  root.toggleAttribute('light', Boolean(forced && !dark));
   if (root.hasAttribute('dark') === dark) return;
   root.toggleAttribute('dark', dark);
   themeObserver.takeRecords();
@@ -612,7 +615,11 @@ function setup(tries = 0) {
   };
   const pressedTab = () => {
     const name = root.dataset.docentPanel;
-    if (name === 'native') return Object.keys(PANELS).find(key => PANELS[key].includes(activePanel?.getAttribute('target-id')));
+    if (name === 'native') {
+      // YouTube's combined "In this video" panel has no id, so the tab that opened it stands for it.
+      const id = activePanel?.getAttribute('target-id');
+      return Object.keys(PANELS).find(key => id ? PANELS[key].includes(id) : opener === tabs[key]);
+    }
     return name === 'opening' ? wanted : tabs[name] && name;
   };
   // Comments without a panel stay under the video, so they cannot open the column.

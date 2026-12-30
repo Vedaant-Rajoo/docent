@@ -448,6 +448,10 @@ html[data-docent] {
   & ytd-watch-metadata #actions button { height: 44px !important; background: var(--docent-field); color: var(--docent-text); font-weight: 500; }
   & ytd-watch-metadata #actions :is(yt-button-view-model, yt-button-shape) button { border-radius: 12px !important; }
   & ytd-watch-metadata #actions button:hover { background: var(--docent-on); }
+  /* YouTube's filled buttons and the channel header keep the served theme's text color when Docent sets the theme. */
+  & yt-page-header-view-model yt-content-metadata-view-model :is(span, a) { color: var(--docent-muted) !important; }
+  & yt-page-header-view-model h1 span { color: var(--docent-text) !important; }
+  & :is(#owner, ytd-channel-renderer, yt-page-header-view-model) .ytSpecButtonShapeNextFilled.ytSpecButtonShapeNextMono { background: var(--docent-text) !important; color: var(--docent-bg) !important; }
   /* The button of a channel you follow is plain text. */
   & ytd-watch-metadata #owner #notification-preference-button button { background: transparent !important; color: var(--docent-soft) !important; }
 

@@ -330,10 +330,12 @@ async function check() {
   assert.deepStrictEqual(chosen(), ['Shorts on Home', 'Light', 'Chapters', 'Slim bar', 'Remember theater mode']);
   assert.strictEqual(byId('docent-settings'), dialog, 'a saved choice keeps the dialog open');
   assert.strictEqual(attributes.has('dark'), false, 'the light theme overrides YouTube\'s');
+  assert.strictEqual(attributes.has('light'), true);
   assert.strictEqual(attributes.has('data-docent-shorts'), true);
   assert.strictEqual(page.documentElement.dataset.docentMini, 'slim');
   configure();
   assert.strictEqual(attributes.has('dark'), true, 'Match YouTube gives its theme back');
+  assert.strictEqual(attributes.has('light'), false);
   attributes.delete('dark');
   observers.find(observer => observer.target === page.documentElement).callback();
   configure({ theme: 'dark' });
