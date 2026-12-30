@@ -10,7 +10,7 @@ Docent gives desktop YouTube a minimal layout for browsing and watching videos. 
 
 ### Storage
 
-Docent uses `chrome.storage.local` to remember whether its layout is enabled, whether transcript auto-scroll is enabled, whether YouTube's Dislike button is shown, whether player speed and resolution controls cycle through options on click, whether Shorts appear on Home, the theme, what the side panel opens on, the mini player's style, and whether theater mode carries over to the next video. These preferences apply across YouTube tabs in the same Chrome profile and remain after the browser restarts. Page content is not saved in extension storage.
+Docent uses `chrome.storage.local` to remember whether its layout is enabled, whether transcript auto-scroll is enabled, whether YouTube's Dislike button is shown, whether player speed and resolution controls cycle through options on click, whether Shorts appear on Home, the theme, what the side panel opens on, the mini player's style, and whether theater mode carries over to the next video. These preferences apply across YouTube tabs in the same Chrome profile and remain after the browser restarts. It also remembers whether the introduction has been shown, and the identifiers and watched percentages of the last 50 videos removed from Keep watching. No other page content is saved in extension storage.
 
 ### YouTube site access
 
@@ -40,7 +40,7 @@ Google requires disclosure of data handled locally, even when it is never sent t
 | User activity | Yes | Page-control clicks, the search keyboard shortcut, player events, focus, and transcript position are handled in the tab to operate the interface. Docent does not log clicks or keystrokes. |
 | Website content | Yes | YouTube guide data, watch history entries, channel image URLs, the watch page's data for live chat availability, native panel structure, transcript row state, and player information, including the title, identifier and position of a video in the mini player, are used to display the interface. No copy is saved in extension storage. |
 
-The extension saves only its enabled, transcript auto-scroll, Dislike button, cycle player options, Shorts, theme, side panel, mini player, and theater preferences in `chrome.storage.local`. They are not synced by Docent. Page data is used in tab memory. Cached guide data and the partly watched list can remain until the tab is closed or fully reloaded.
+The extension saves only its enabled, transcript auto-scroll, Dislike button, cycle player options, Shorts, theme, side panel, mini player, and theater preferences, whether the introduction was shown, and the last 50 videos removed from Keep watching in `chrome.storage.local`. They are not synced by Docent. Page data is used in tab memory. Cached guide data and the partly watched list can remain until the tab is closed or fully reloaded.
 
 Requests to YouTube's guide service, history page and image URLs go through the existing browser session. Interactions with native YouTube features continue to use YouTube's services. The extension does not send a separate copy of page data or preferences to its maintainer.
 

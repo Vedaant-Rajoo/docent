@@ -10,11 +10,11 @@ Docent changes the layout of desktop YouTube. It uses information in your YouTub
 
 Docent reads the current YouTube page address and video identifier to apply the right layout as you navigate. It uses YouTube's guide data to show subscribed channels above the Following page, including channel names, identifiers, image URLs, and indicators for new videos. It copies the address of your account picture from YouTube's header for its own account button.
 
-On the home page, while you are signed in, Docent reads your YouTube watch history page to show up to three videos you left partway. It uses each video's identifier, title, length, and how much of it you watched. This list stays in the tab's memory and is read again after you open a video.
+On the home page, while you are signed in, Docent reads your YouTube watch history page to show up to three videos you left partway. It uses each video's identifier, title, length, and how much of it you watched. This list stays in the tab's memory and is read again after you open a video. If you remove a video from it, Docent saves that video's identifier and how much of it you had watched, so that it stays off the list until you watch more.
 
-The extension also uses player state, available playback speeds and video qualities, whether the video offers live chat or chat replay, panel visibility, and transcript row positions. It handles clicks on page controls and the search keyboard shortcut to open panels and restore focus. Your browser's platform name determines whether the shortcut hint says Cmd or Ctrl. When you leave a video that is playing, Docent uses its identifier, title, channel, and playback position to show the mini player. It checks whether you are signed in to choose between your account button and Sign in. Docent does not keep a record of clicks, keystrokes, or videos watched outside that list.
+The extension also uses player state, available playback speeds and video qualities, whether the video offers live chat or chat replay, panel visibility, and transcript row positions. It handles clicks on page controls and the search keyboard shortcut to open panels and restore focus. Your browser's platform name determines whether the shortcut hint says Cmd or Ctrl. When you leave a video that is playing, Docent uses its identifier, title, channel, and playback position to show the mini player. When a video ends or cannot play, it uses YouTube's page data to show the next video or the reason. It checks whether you are signed in to choose between your account button and Sign in. Docent does not keep a record of clicks, keystrokes, or videos watched outside that list.
 
-This information stays in the tab's memory. Docent does not save a copy of YouTube page content in extension storage. Cached guide data can remain until the tab is closed or fully reloaded.
+This information stays in the tab's memory. Apart from the videos you remove from Keep watching, Docent does not save YouTube page content in extension storage. Cached guide data can remain until the tab is closed or fully reloaded.
 
 Comments, live chat, and Ask are YouTube's own components. Messages and questions you submit through those components go through YouTube. Docent does not extract their text or send a separate copy to its maintainer.
 
@@ -31,8 +31,10 @@ Docent saves these preferences in `chrome.storage.local`:
 - What the side panel opens on.
 - The mini player's style.
 - Whether theater mode carries over to the next video.
+- Whether you have seen the introduction to what Docent moves.
+- The last 50 videos you removed from Keep watching, as identifiers with the percentage watched.
 
-These preferences apply across YouTube tabs in the same Chrome profile. They remain after a browser restart. Docent does not use Chrome's sync storage or send these preferences to its maintainer.
+This information applies across YouTube tabs in the same Chrome profile. It remains after a browser restart. Docent does not use Chrome's sync storage or send any of it to its maintainer.
 
 ## Requests to YouTube
 

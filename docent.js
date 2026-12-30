@@ -31,10 +31,12 @@ const logo = () => svg('svg', { viewBox: '0 0 32 23', width: 32, height: 23 },
 
 const YOU = 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-5.5 8-5.5s7 1.5 8 5.5';
 const CROSS = 'M6 6l12 12M18 6L6 18';
+const REPORT = 'https://github.com/Vedaant-Rajoo/docent/issues/new';
 
 // The pages Docent links to: label, address, and YouTube's own name for the page.
 const HOME = ['Home', '/', 'FEwhat_to_watch'];
 const FOLLOWING = ['Following', '/feed/subscriptions', 'FEsubscriptions'];
+const CHANNELS = ['All channels', '/feed/channels', 'FEchannels'];
 // The Library tab opens the first of these. Each of their pages lists them all.
 const LIBRARY = [['History', '/feed/history', 'FEhistory'], ['Watch later', '/playlist?list=WL', 'VLWL'], ['Playlists', '/feed/playlists', 'FEplaylist_aggregation'], ['Liked', '/playlist?list=LL', 'VLLL']];
 // Searches offered while there is no feed to show.
@@ -141,7 +143,7 @@ const unfinished = data => {
     } else Object.values(node).forEach(collect);
   };
   collect(data);
-  return [...videos.values()].slice(0, 3);
+  return [...videos.values()];
 };
 // The history page carries its data in a script.
 const fetchHistory = async () => {
@@ -201,15 +203,32 @@ const SETTINGS = [
   ['mini', 'Mini player', 'When you leave a video that is playing', [['Card', 'card'], ['Slim bar', 'slim']]],
   ['theater', 'Remember theater mode', 'The next video opens the same way'],
 ];
-const settingsDialog = () => {
-  const dialog = el('dialog', { id: 'docent-settings', ariaLabel: 'Docent settings',
+const dialogOf = (id, label, props) => {
+  const dialog = el('dialog', { id, className: 'docent-dialog', ariaLabel: label, tabIndex: -1,
     // YouTube's player listens for single keys anywhere on the page.
     onkeydown: event => event.stopPropagation(),
-    onclick(event) { if (event.target === dialog) dialog.close(); } });
+    onclick(event) { if (event.target === dialog) dialog.close(); }, ...props });
+  return dialog;
+};
+const dialogHead = (dialog, title, close) => el('div', { className: 'docent-dialog-head' }, el('h2', { textContent: title }),
+  el('button', { type: 'button', title: close, ariaLabel: close, onclick: () => dialog.close() }, icon(CROSS)));
+// One dialog at a time. A key press opens it at once; a click lets it ease in.
+const openDialog = (id, event) => {
+  const dialog = $(`#${id}`);
+  document.querySelectorAll('.docent-dialog[open]').forEach(other => { if (other !== dialog) other.close(); });
+  if (!dialog || dialog.open) return;
+  if (id === 'docent-settings') syncSettings();
+  dialog.toggleAttribute('data-docent-still', !event?.detail);
+  dialog.showModal();
+  // The browser rings the first button it focuses. Only someone on the keyboard needs that.
+  if (event?.detail) dialog.focus();
+};
+const settingsDialog = () => {
+  const dialog = dialogOf('docent-settings', 'Docent settings');
   const ask = (type, label) => el('button', { type: 'button', textContent: label, onclick() { dialog.close(); document.dispatchEvent(new Event(type)); } });
+  const other = (id, label) => el('button', { type: 'button', textContent: label, onclick: event => openDialog(id, event) });
   dialog.append(
-    el('div', { className: 'docent-settings-head' }, el('h2', { textContent: 'Docent settings' }),
-      el('button', { type: 'button', title: 'Close settings', ariaLabel: 'Close settings', onclick: () => dialog.close() }, icon(CROSS))),
+    dialogHead(dialog, 'Docent settings', 'Close settings'),
     ...SETTINGS.map(([key, name, detail, choices]) => {
       const control = choices
         ? el('div', { className: 'docent-segments', ariaLabel: name }, ...choices.map(([label, value]) =>
@@ -219,8 +238,55 @@ const settingsDialog = () => {
       return el('div', { className: 'docent-setting' },
         el('span', { className: 'docent-setting-name' }, el('strong', { textContent: name }), ...detail ? [el('small', { textContent: detail })] : []), control);
     }),
-    el('div', { className: 'docent-settings-foot' }, ask('docent-disable', 'Show the original YouTube'), ask('docent-open-settings', 'More settings')));
+    el('div', { className: 'docent-settings-foot' }, other('docent-keys', 'Keyboard shortcuts'), other('docent-tour', 'What moved'),
+      ask('docent-disable', 'Show the original YouTube'), ask('docent-open-settings', 'More settings')));
   return dialog;
+};
+// The keys are YouTube's, apart from the one for search and this list.
+const shortcut = () => /Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
+const keysDialog = () => {
+  const dialog = dialogOf('docent-keys', 'Keyboard shortcuts');
+  const keys = [['Search', `${shortcut()} or /`], ['Play or pause', 'K or Space'], ['Back or forward 10 seconds', 'J or L'], ['Back or forward 5 seconds', '← or →'],
+    ['Slower or faster', '< or >'], ['Mute', 'M'], ['Captions', 'C'], ['Theater mode', 'T'], ['Mini player', 'I'], ['Full screen', 'F'], ['Next video', 'Shift N'], ['This list', '?']];
+  dialog.append(dialogHead(dialog, 'Keyboard shortcuts', 'Close shortcuts'),
+    el('div', { className: 'docent-key-list' }, ...keys.map(([what, key]) => el('div', {}, el('span', { textContent: what }), el('kbd', { textContent: key })))));
+  return dialog;
+};
+// Shown once, on Home, and again from the settings.
+const MOVED = [
+  ['M9 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.5-5.5 6-5.5s6 2 6 5.5M16 5.5a3.5 3.5 0 0 1 0 6.2M18 15c2 .8 3 2.5 3 5', 'Channels are in Following', 'New videos first, the full list one click away.'],
+  ['M5 4v16M10 4v16M14.5 4.5l4.5 15', 'Everything you saved is in Library', 'History, Watch later, playlists and liked videos.'],
+  ['M4 4l16 16M9 5h6a3 3 0 0 1 3 3v6M18 18a3 3 0 0 1-3 1H9a3 3 0 0 1-3-3V7', 'Shorts are off Home', 'Turn them back on in Docent settings.'],
+  ['M20 11a8 8 0 1 0-1.5 6M20 4v7h-7', 'Switch back any time', 'Click your picture, then Show the original YouTube.'],
+];
+const tourDialog = () => {
+  const dialog = dialogOf('docent-tour', 'What moved', { onclose() {
+    if (settings.toured === true) return;
+    settings.toured = true;
+    save({ toured: true });
+  } });
+  dialog.append(el('h1', { textContent: 'Same YouTube, less on screen' }),
+    ...MOVED.map(([d, title, text]) => el('div', { className: 'docent-moved' }, el('span', { className: 'docent-moved-icon' }, icon(d)),
+      el('span', {}, el('strong', { textContent: title }), el('span', { textContent: text })))),
+    el('div', { className: 'docent-tour-foot' },
+      el('button', { type: 'button', className: 'docent-main', textContent: 'Start watching', onclick: () => dialog.close() }),
+      el('button', { type: 'button', textContent: 'Show the original YouTube', onclick() { dialog.close(); document.dispatchEvent(new Event('docent-disable')); } })));
+  return dialog;
+};
+// A short note in a corner, with a way back when there is one.
+let toastTimer;
+const toast = (text, undo, corner = 'left') => {
+  clearTimeout(toastTimer);
+  $('#docent-toast')?.remove();
+  const leave = () => {
+    node.dataset.leaving = '';
+    toastTimer = setTimeout(() => node.remove(), 200);
+  };
+  const node = el('div', { id: 'docent-toast' }, text, ...undo ? [el('button', { type: 'button', textContent: 'Undo', onclick() { node.remove(); undo(); } })] : []);
+  node.dataset.corner = corner;
+  node.setAttribute('role', 'status');
+  document.body.append(node);
+  toastTimer = setTimeout(leave, undo ? 6000 : 2600);
 };
 const syncSettings = () => $('#docent-settings')?.querySelectorAll('button').forEach(button => {
   if (!button.docentChoice) return;
@@ -244,8 +310,24 @@ const showTopics = open => {
   menu.hidden = !open;
   $('#docent-more-button').ariaExpanded = String(open);
 };
+// Narrows YouTube's list of channels to a name. YouTube loads more of it as the rows left leave room.
+const syncChannels = () => {
+  const find = $('#docent-find');
+  if (!find) return;
+  const words = find.value.trim().toLowerCase();
+  let found = false, waiting = false;
+  document.querySelectorAll('ytd-browse:not([hidden]) :is(ytd-channel-renderer, ytd-continuation-item-renderer)').forEach(row => {
+    if (row.matches('ytd-continuation-item-renderer')) { waiting = true; return; }
+    const match = (row.querySelector('#channel-title')?.textContent ?? '').toLowerCase().includes(words);
+    row.toggleAttribute('data-docent-unmatched', !match);
+    found ||= match;
+  });
+  const none = find.nextSibling, hidden = found || waiting || !words;
+  if (none.hidden !== hidden) none.hidden = hidden;
+};
 // YouTube fills a page after it opens and again as filters change. Writes only what changed.
 const syncFeed = () => {
+  syncChannels();
   const start = $('#docent-start');
   const page = $('ytd-page-manager > ytd-browse:not([hidden])');
   if (start && page) {
@@ -314,7 +396,7 @@ const syncMini = () => {
   const player = mini && $('#movie_player', mini);
   const id = player ? player.getVideoData?.().video_id : undefined;
   // The video in the mini player has no place among those to resume.
-  document.querySelectorAll('#docent-keep > a').forEach(card => { card.hidden = Boolean(id) && card.dataset.video === id; });
+  document.querySelectorAll('#docent-keep > [data-video]').forEach(card => { card.hidden = Boolean(id) && card.dataset.video === id; });
   const info = player && $('.ytdMiniplayerInfoBarContent', mini);
   if (!info) return;
   if (!$('#docent-mini-controls', info)) {
@@ -352,15 +434,7 @@ const closeMini = () => {
   syncMini();
   // YouTube's history keeps the place only for a signed-in viewer.
   if (!id || isSignedOut() || !(done > 0 && done < .95)) return;
-  $('#docent-toast')?.remove();
-  const toast = el('div', { id: 'docent-toast' }, 'Saved to Keep watching',
-    el('button', { type: 'button', textContent: 'Undo', onclick() {
-      toast.remove();
-      navigate(`/watch?v=${id}&t=${time}s`, { watchEndpoint: { videoId: id, startTimeSeconds: time } });
-    } }));
-  toast.setAttribute('role', 'status');
-  document.body.append(toast);
-  setTimeout(() => toast.remove(), 6000);
+  toast('Saved to Keep watching', () => navigate(`/watch?v=${id}&t=${time}s`, { watchEndpoint: { videoId: id, startTimeSeconds: time } }), 'right');
 };
 for (const type of ['play', 'pause', 'timeupdate']) document.addEventListener(type, syncMini, true);
 document.addEventListener('yt-action', event => {
@@ -447,7 +521,132 @@ const syncLive = () => {
   if (label.textContent !== text) label.textContent = text;
 };
 
+// Why a video cannot play, for the reasons Docent has words for. YouTube's own screen stays for the rest,
+// such as a check that the viewer is not a bot. Private and members-only are known by YouTube's English text.
+const BLOCKED = {
+  private: ['This video is private', 'Only people the owner picked can watch it.', 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z'],
+  removed: ['This video is gone', 'It was removed by its owner or by YouTube.', 'M4 6h16v12H4zM4 4l16 16'],
+  age: ['This video is for viewers 18 and over', 'YouTube needs to confirm your age once. Docent never sees your details.', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16v.01', 'Confirm on YouTube'],
+  members: ['For members of this channel', 'Join the channel to watch this one. YouTube handles the payment.', 'M12 4l2.5 5.2 5.7.8-4.1 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-4 5.7-.8z', 'See membership'],
+};
+const blockedBy = watch => {
+  const status = watch?.hasAttribute('player-unavailable') && watch.playerData?.playabilityStatus;
+  if (!status) return;
+  const words = `${status.reason} ${status.errorScreen?.playerInterstitialRenderer?.content?.interstitialViewModel?.title?.content}`;
+  if (status.status === 'ERROR') return 'removed';
+  if (status.desktopLegacyAgeGateReason) return 'age';
+  if (/private video/i.test(words)) return 'private';
+  if (status.errorScreen?.playerLegacyDesktopYpcOfferRenderer?.offerId === 'sponsors_only_video' || /members-only|join this channel/i.test(words)) return 'members';
+};
+const blockedScreen = (watch, kind) => {
+  const [title, text, d, action] = BLOCKED[kind];
+  const channel = $('ytd-watch-metadata #channel-name a', watch)?.textContent.trim();
+  // YouTube's button asks for the age, or shows what membership costs.
+  const act = () => {
+    const own = kind === 'members' ? $('#sponsor-button button', watch) : $('#error-screen button, #error-screen a', watch);
+    if (own) own.click();
+    else location.assign(SIGN_IN);
+  };
+  return el('section', { id: 'docent-blocked' }, el('span', { className: 'docent-blocked-icon' }, icon(d)),
+    el('h1', { textContent: kind === 'members' && channel ? `For members of ${channel}` : title }), el('p', { textContent: text }),
+    action ? el('button', { type: 'button', className: 'docent-main', textContent: action, onclick: act })
+      : appLink('/', browse(HOME[2]), { className: 'docent-back-home', textContent: 'Back to Home' }));
+};
+
+// What plays after a video: the next one in its playlist, or the one YouTube picked.
+const upNext = data => {
+  const page = data?.contents?.twoColumnWatchNextResults;
+  const listed = page?.playlist?.playlist?.contents?.map(item => item.playlistPanelVideoRenderer).filter(Boolean);
+  if (listed) {
+    const video = listed[listed.findIndex(item => item.selected) + 1];
+    return video && { id: video.videoId, title: video.title?.simpleText, about: [video.shortBylineText?.runs?.[0]?.text, video.lengthText?.simpleText] };
+  }
+  const id = page?.autoplay?.autoplay?.sets?.[0]?.autoplayVideo?.watchEndpoint?.videoId;
+  const find = (node, test) => {
+    if (!node || typeof node !== 'object') return;
+    const found = test(node);
+    if (found) return found;
+    for (const child of Object.values(node)) {
+      const deeper = find(child, test);
+      if (deeper) return deeper;
+    }
+  };
+  return id && find(page.secondaryResults, ({ lockupViewModel: lockup, compactVideoRenderer: video }) => {
+    if (lockup?.contentId === id) {
+      const about = lockup.metadata?.lockupMetadataViewModel;
+      return { id, title: about?.title?.content, about: [about?.metadata?.contentMetadataViewModel?.metadataRows?.[0]?.metadataParts?.[0]?.text?.content,
+        find(lockup.contentImage, node => node.thumbnailBadgeViewModel?.text)] };
+    }
+    if (video?.videoId === id) return { id, title: video.title?.simpleText, about: [video.shortBylineText?.runs?.[0]?.text, video.lengthText?.simpleText] };
+  });
+};
+// The end of a video. YouTube's own countdown keeps running out of sight, and this shows and cancels it.
+let endedTimer;
+const syncEnded = () => {
+  const player = $('#movie_player');
+  const over = document.documentElement.hasAttribute('data-docent-watch') && player?.getPlayerState?.() === 0 && !player.classList.contains('ad-showing');
+  const shown = $('#docent-ended');
+  const next = over && (shown?.docentNext ?? upNext($('ytd-watch-flexy')?.data));
+  if (!next?.title) {
+    clearInterval(endedTimer);
+    endedTimer = undefined;
+    shown?.remove();
+    return;
+  }
+  const counting = () => {
+    const overlay = $('.ytp-autonav-endscreen-countdown-overlay', player);
+    const seconds = overlay && overlay.style.display !== 'none' && $('.ytp-autonav-endscreen-upnext-header-countdown-number', overlay)?.textContent.trim();
+    return /^\d+$/.test(seconds) ? seconds : '';
+  };
+  if (!shown) {
+    const cancel = el('button', { type: 'button', textContent: 'Cancel', onclick() { $('.ytp-autonav-endscreen-upnext-cancel-button', player)?.click(); syncEnded(); } });
+    const card = el('div', { id: 'docent-ended', onclick: event => event.stopPropagation() }, el('img', { src: `https://i.ytimg.com/vi/${next.id}/mqdefault.jpg`, alt: '' }),
+      el('div', {}, el('span', { className: 'docent-ended-note' }), el('h2', { textContent: next.title }), el('span', { textContent: next.about.filter(Boolean).join(' · ') }),
+        el('div', { className: 'docent-ended-buttons' },
+          el('button', { type: 'button', className: 'docent-main', onclick: () => player.nextVideo() }, icon('M8 5l11 7-11 7z'), 'Play'),
+          el('button', { type: 'button', className: 'docent-replay', onclick() { player.seekTo(0); player.playVideo(); } }, icon('M4 11a8 8 0 1 1 1.5 6M4 5v6h6'), 'Replay'), cancel)));
+    card.docentNext = next;
+    player.append(card);
+    endedTimer ??= setInterval(syncEnded, 250);
+  }
+  const seconds = counting(), note = $('.docent-ended-note', player), text = seconds ? `Playing in ${seconds}` : 'Up next';
+  if (note.textContent !== text) note.textContent = text;
+  if (note.parentNode.lastElementChild.lastElementChild.hidden !== !seconds) note.parentNode.lastElementChild.lastElementChild.hidden = !seconds;
+};
+for (const type of ['play', 'ended', 'seeking', 'timeupdate']) document.addEventListener(type, syncEnded, true);
+
+// Docent steps aside on a page it no longer knows, and leaves YouTube's version as it is. The header stays.
+let healthTimer;
+const pause = () => {
+  const root = document.documentElement;
+  restoreWatch();
+  restoreWatch = () => {};
+  for (const id of ['top', 'tabs', 'reopen', 'autoplay', 'blocked', 'paused']) $(`#docent-${id}`)?.remove();
+  for (const name of ['watch', 'gate', 'empty', 'channels', 'blocked', 'comments']) root.toggleAttribute(`data-docent-${name}`, false);
+  delete root.dataset.docentPanel;
+  root.toggleAttribute('data-docent-paused', true);
+  const note = el('section', { id: 'docent-paused' },
+    el('div', {}, el('h1', { textContent: 'Docent is paused here' }), el('span', { textContent: 'YouTube changed this page. You are seeing its own version until Docent catches up. Everything else works.' })),
+    el('div', {}, el('a', { textContent: 'Report it', href: REPORT, target: '_blank', rel: 'noreferrer' }), el('button', { type: 'button', className: 'docent-main', textContent: 'Try again', onclick: () => setup() })));
+  note.setAttribute('role', 'status');
+  ($('ytd-page-manager') ?? document.body).prepend(note);
+  dispatchEvent(new Event('resize'));
+};
+// The parts of a page Docent cannot do without.
+const isKnown = () => location.pathname === '/watch' ? Boolean($('ytd-watch-flexy #secondary-inner') && $('ytd-watch-flexy #below'))
+  : location.pathname !== '/' || Boolean($('ytd-browse[page-subtype=home] :is(ytd-rich-grid-renderer, ytd-section-list-renderer, ytd-feed-nudge-renderer)'));
+
 function setup(tries = 0) {
+  try {
+    build(tries);
+  } catch (error) {
+    console.error('Docent could not set up this page.', error);
+    pause();
+  }
+}
+// Whether the watch page shows the address's video. A video that is gone never gets an id.
+const isSettled = watch => watch?.getAttribute('video-id') === new URLSearchParams(location.search).get('v') || (!watch?.getAttribute('video-id') && Boolean(blockedBy(watch)));
+function build(tries) {
   clearTimeout(setupTimer);
   restoreWatch();
   restoreWatch = () => {};
@@ -461,6 +660,13 @@ function setup(tries = 0) {
   root.toggleAttribute('data-docent-watch', on && onWatchPage);
   root.toggleAttribute('data-docent-gate', false);
   root.toggleAttribute('data-docent-empty', false);
+  root.toggleAttribute('data-docent-channels', false);
+  root.toggleAttribute('data-docent-paused', false);
+  root.toggleAttribute('data-docent-blocked', false);
+  root.toggleAttribute('data-docent-comments', false);
+  clearTimeout(healthTimer);
+  clearInterval(endedTimer);
+  endedTimer = undefined;
   feedObserver.disconnect();
   delete root.dataset.docentPanel;
   if (!on) {
@@ -470,7 +676,7 @@ function setup(tries = 0) {
   // yt-navigate-finish fires before the watch page shows the new video. On first load the
   // description isn't rendered yet, and after in-app navigation the previous video's transcript
   // button is still there. ytd-watch-flexy's video-id switches once the new metadata is in.
-  if (tries < 100 && (!$('ytd-masthead') || (onWatchPage && $('ytd-watch-flexy')?.getAttribute('video-id') !== new URLSearchParams(location.search).get('v')))) {
+  if (tries < 100 && (!$('ytd-masthead') || (onWatchPage && !isSettled($('ytd-watch-flexy'))))) {
     setupTimer = setTimeout(setup, 50, tries + 1);
     return;
   }
@@ -482,59 +688,92 @@ function setup(tries = 0) {
   const tab = ([, path, id], current, label) => appLink(path, browse(id), { textContent: label, ariaCurrent: current ? 'page' : null });
   const item = (label, action) => typeof action === 'string'
     ? el('a', { className: 'docent-menu-item', textContent: label, href: action })
-    : el('button', { type: 'button', className: 'docent-menu-item', textContent: label, onclick() { showMenu(false); action(); } });
+    : el('button', { type: 'button', className: 'docent-menu-item', textContent: label, onclick(event) { showMenu(false); action(event); } });
   const signedOut = isSignedOut();
   $('ytd-masthead').append(el('div', { id: 'docent-header' },
     appLink('/', browse(HOME[2]), { id: 'docent-logo', title: 'YouTube home', ariaLabel: 'YouTube home' }, logo()),
     el('nav', { id: 'docent-nav', ariaLabel: 'Main' },
       tab(HOME, page === '/', 'Home'),
-      tab(FOLLOWING, page === FOLLOWING[1], 'Following'),
+      tab(FOLLOWING, [FOLLOWING[1], CHANNELS[1]].includes(page), 'Following'),
       tab(LIBRARY[0], inLibrary, 'Library')),
     ...signedOut ? [el('a', { id: 'docent-sign-in', className: 'docent-sign-in', textContent: 'Sign in', href: SIGN_IN })] : [],
     el('button', { id: 'docent-account', type: 'button', title: 'You', ariaLabel: 'You, account and settings', ariaExpanded: 'false', onclick: () => showMenu($('#docent-menu').hidden) }, icon(YOU)),
     el('div', { id: 'docent-menu', hidden: true },
       ...signedOut ? [] : [item('Upload or go live', '/upload'), item('Switch account', '/channel_switcher'), item('YouTube settings', '/account')],
-      item('Docent settings', () => { syncSettings(); $('#docent-settings').showModal(); }),
+      item('Docent settings', event => openDialog('docent-settings', event)),
+      item('Keyboard shortcuts', event => openDialog('docent-keys', event)),
       item('Show the original YouTube', () => document.dispatchEvent(new Event('docent-disable'))))));
-  document.body.append(settingsDialog());
+  document.body.append(settingsDialog(), keysDialog(), tourDialog());
   showAvatar($('ytd-masthead #avatar-btn img'));
-  $('yt-searchbox')?.append(el('kbd', { id: 'docent-kbd', textContent: /Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K' }));
+  $('yt-searchbox')?.append(el('kbd', { id: 'docent-kbd', textContent: shortcut() }));
 
   // Above YouTube's own page: videos to resume on Home, channels on Following, the lists on Library.
   // A page with nothing to list says so there, with a way to begin.
-  const kind = page === '/' ? 'home' : page === FOLLOWING[1] ? 'following' : inLibrary ? 'library' : null;
+  const kind = page === '/' ? 'home' : page === FOLLOWING[1] ? 'following' : page === CHANNELS[1] ? 'channels' : inLibrary ? 'library' : null;
   if (kind) {
     const gate = signedOut && kind !== 'home';
-    const [title, text] = EMPTY[signedOut ? `${kind}Out` : kind];
+    const about = kind === 'channels' ? 'following' : kind;
+    const [title, text] = EMPTY[signedOut ? `${about}Out` : about];
     const start = el('div', { id: 'docent-start', hidden: !gate }, el('h1', { textContent: title }), el('p', { textContent: text }),
       gate ? el('a', { className: 'docent-sign-in', textContent: 'Sign in', href: SIGN_IN })
         : el('div', { className: 'docent-topics', ariaLabel: 'Topics', hidden: kind !== 'home' }, ...TOPICS.map(topic =>
           appLink(`/results?search_query=${topic}`, { searchEndpoint: { query: topic } }, { className: 'docent-topic', textContent: topic }))));
     start.dataset.gate = String(gate);
     root.toggleAttribute('data-docent-gate', gate);
+    root.toggleAttribute('data-docent-channels', kind === 'channels' && !gate);
     const top = el('section', { id: 'docent-top' });
     $('ytd-page-manager')?.prepend(top);
     if (kind === 'home' && !signedOut) {
       const cards = el('div', { id: 'docent-keep' });
       const keep = el('div', { hidden: true }, el('h2', { textContent: 'Keep watching' }), cards);
       top.append(keep);
+      // Holds the row's place while it loads, so the feed below doesn't jump.
+      if (!resumeVideos) {
+        cards.append(...[78, 64, 70].map(width => {
+          const line = el('span', { className: 'docent-bone' });
+          line.style.width = `${width}%`;
+          return el('div', { className: 'docent-keep-bone' }, el('span', { className: 'docent-bone' }), el('span', {}, line, el('span', { className: 'docent-bone' })));
+        }));
+        keep.hidden = false;
+      }
       // Fetched again only after a video has been opened.
       resumeVideos ??= fetchHistory();
       resumeVideos.then(videos => {
         if (!top.isConnected) return;
-        cards.replaceChildren(...videos.map(({ id, title, percent, left, start: seconds }) => {
-          const done = el('span', { className: 'docent-done' });
-          done.style.width = `${percent}%`;
-          const card = appLink(`/watch?v=${id}&t=${seconds}s`, { watchEndpoint: { videoId: id, startTimeSeconds: seconds } }, {},
-            el('span', { className: 'docent-still' }, el('img', { src: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, alt: '' }), done),
-            el('span', { className: 'docent-about' }, el('span', { className: 'docent-title', textContent: title }), el('span', { textContent: left })));
-          card.dataset.video = id;
-          return card;
-        }));
-        keep.hidden = !videos.length;
-        if (videos.length) top.hidden = false;
-        syncMini();
-      }, () => { resumeVideos = undefined; });
+        // A video taken off the row comes back once it has been watched further.
+        const keyOf = ({ id, percent }) => `${id}:${Math.floor(percent)}`;
+        const drop = dropped => {
+          settings.dropped = dropped;
+          save({ dropped });
+          fill();
+        };
+        const fill = () => {
+          const dropped = settings.dropped ?? [];
+          const shown = videos.filter(video => !dropped.includes(keyOf(video))).slice(0, 3);
+          cards.replaceChildren(...shown.map(video => {
+            const { id, title, percent, left, start: seconds } = video;
+            const done = el('span', { className: 'docent-done' });
+            done.style.width = `${percent}%`;
+            const card = el('div', { className: 'docent-keep-card' },
+              appLink(`/watch?v=${id}&t=${seconds}s`, { watchEndpoint: { videoId: id, startTimeSeconds: seconds } }, {},
+                el('span', { className: 'docent-still' }, el('img', { src: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, alt: '' }), done),
+                el('span', { className: 'docent-about' }, el('span', { className: 'docent-title', textContent: title }), el('span', { textContent: left }))),
+              el('button', { type: 'button', title: 'Remove from Keep watching', ariaLabel: `Remove ${title} from Keep watching`, onclick(event) {
+                const before = settings.dropped ?? [];
+                drop([...before, keyOf(video)].slice(-50));
+                // Someone on the keyboard stays in the row.
+                if (!event.detail) $('#docent-keep button')?.focus();
+                toast('Removed from Keep watching', () => drop(before));
+              } }, icon(CROSS)));
+            card.dataset.video = id;
+            return card;
+          }));
+          keep.hidden = !shown.length;
+          top.hidden = [...top.children].every(child => child.hidden);
+          syncMini();
+        };
+        fill();
+      }, () => { resumeVideos = undefined; keep.hidden = true; top.hidden = start.hidden; });
     } else if (kind === 'following' && !gate) {
       const channels = el('div', { id: 'docent-subscriptions', ariaLabel: 'Channels' });
       channels.setAttribute('role', 'group');
@@ -542,8 +781,21 @@ function setup(tries = 0) {
       // ponytail: one fetch per page load, so channels subscribed to since then show after a reload.
       guide ??= $('ytd-app')?.guideService?.fetchGuideData?.();
       guide?.then(data => {
-        if (channels.isConnected) channels.replaceChildren(...subscriptions(data));
+        const links = subscriptions(data);
+        if (channels.isConnected && links.length) channels.replaceChildren(...links, appLink(CHANNELS[1], browse(CHANNELS[2]), { className: 'docent-channel docent-all' },
+          el('span', { className: 'docent-all-icon' }, icon('M5 7h14M5 12h14M5 17h9')), el('span', { textContent: CHANNELS[0] })));
       }, () => { guide = undefined; });
+    } else if (kind === 'channels' && !gate) {
+      // YouTube's own list follows, with its order, notification and unfollow controls.
+      const count = el('span');
+      top.append(el('div', { id: 'docent-channels' },
+        el('div', { className: 'docent-channels-head' },
+          appLink(FOLLOWING[1], browse(FOLLOWING[2]), { title: 'Back to Following', ariaLabel: 'Back to Following' }, icon('M15 5l-7 7 7 7')),
+          el('h1', { textContent: CHANNELS[0] }), count),
+        el('input', { id: 'docent-find', type: 'search', value: '', placeholder: 'Find a channel', ariaLabel: 'Find a channel', autocomplete: 'off', oninput: syncChannels }),
+        el('p', { hidden: true, textContent: 'No channel by that name.' })));
+      guide ??= $('ytd-app')?.guideService?.fetchGuideData?.();
+      guide?.then(data => { count.textContent = subscriptions(data).length || ''; }, () => { guide = undefined; });
     } else if (kind === 'library' && !gate) {
       top.append(el('nav', { id: 'docent-library', ariaLabel: 'Library' }, ...LIBRARY.map(list => tab(list, list[1] === page, list[0]))));
     }
@@ -554,9 +806,18 @@ function setup(tries = 0) {
   }
   syncMini();
   if (onWatchPage) resumeVideos = undefined;
+  if (page === '/' && settings.toured === false) openDialog('docent-tour', { detail: 1 });
+  // YouTube fills a page after it opens, so a missing part counts only once it has had time.
+  healthTimer = setTimeout(() => { if (navigator.onLine && !blockedBy($('ytd-watch-flexy')) && !isKnown()) pause(); }, 12000);
   const watch = onWatchPage && $('ytd-watch-flexy');
   if (!watch) {
     dispatchEvent(new Event('resize'));
+    return;
+  }
+  const blocked = blockedBy(watch);
+  if (blocked) {
+    root.dataset.docentBlocked = blocked;
+    watch.before(blockedScreen(watch, blocked));
     return;
   }
   const panels = $('#panels', watch);
@@ -669,6 +930,8 @@ function setup(tries = 0) {
     set(tabs.chat, 'textContent', data?.isReplay ? 'Chat replay' : 'Chat');
     set(tabs.chat, 'hidden', !data);
     set(tabs.playlist, 'hidden', !surface('playlist'));
+    // Comments with a tab don't also run on under the video.
+    if (root.hasAttribute('data-docent-comments') !== Boolean(panelFor('comments'))) root.toggleAttribute('data-docent-comments', Boolean(panelFor('comments')));
     for (const name of Object.keys(PANELS)) set(tabs[name], 'hidden', !(panelFor(name) || openerFor(name) || (name === 'comments' && pageComments())));
     // A playlist decides what plays next.
     set(tabs.related, 'hidden', !tabs.playlist.hidden);
@@ -755,6 +1018,7 @@ function setup(tries = 0) {
     } else mini.remove();
   };
   const observer = new MutationObserver(() => {
+    if (blockedBy(watch)) return setup();
     syncTabs();
     if (wanted) open();
     // YouTube can announce expansion before a delayed visibility attribute update.
@@ -768,7 +1032,7 @@ function setup(tries = 0) {
   watch.addEventListener('yt-chat-collapsed-changed', onChatChange, true);
   document.addEventListener('click', remember, true);
   document.addEventListener('iron-overlay-opened', onPopup, true);
-  observer.observe(watch, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'fullscreen', 'aria-checked'] });
+  observer.observe(watch, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'fullscreen', 'aria-checked', 'player-unavailable'] });
   restoreWatch = () => {
     observer.disconnect();
     watch.removeEventListener('yt-action', onPanelChange, true);
@@ -894,6 +1158,13 @@ addEventListener('keydown', event => {
   if (event.key === 'Escape' && $('#docent-more-menu')?.hidden === false) {
     showTopics(false);
     $('#docent-more-button').focus();
+  }
+  // YouTube's own list of keys names some that Docent moves, so Docent's opens in its place.
+  if (event.key === '?' && document.documentElement.hasAttribute('data-docent') && !event.composedPath()[0].closest?.('input, textarea, select, [contenteditable]:not([contenteditable=false])')) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if ($('#docent-keys')?.open) $('#docent-keys').close();
+    else openDialog('docent-keys');
   }
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && document.documentElement.hasAttribute('data-docent')) {
     event.preventDefault();

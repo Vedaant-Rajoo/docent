@@ -6,7 +6,7 @@ This is an alpha. It requires Chrome 111 or newer and runs on `https://www.youtu
 
 ## What it changes
 
-- Three tabs in the header replace YouTube's sidebar, and the YouTube logo goes home. Home starts with videos you left partway, taken from your watch history, then YouTube's feed. The first three topics sit beside its title and the rest under More. Shorts stay off Home unless you turn them on. Following lists your channels above their latest videos. Library holds History, Watch later, Playlists, and Liked.
+- Three tabs in the header replace YouTube's sidebar, and the YouTube logo goes home. Home starts with videos you left partway, taken from your watch history, then YouTube's feed. Remove one with its close button and it stays away until you watch more of it. The first three topics sit beside its title and the rest under More. Shorts stay off Home unless you turn them on. Following lists your channels above their latest videos, and All channels opens the full list with a filter. Library holds History, Watch later, Playlists, and Liked.
 - Your account picture opens a menu with uploading, account switching, YouTube's settings, Docent's settings, and the original YouTube. Signed out, a Sign in button appears in the header.
 - Light and dark. Docent matches YouTube's theme, or keeps the one you choose. Controls over the picture stay dark.
 - One side panel beside the video. Its tabs show chapters, the transcript, comments, and Up next, when the video has them. It opens on Chapters, or stays closed if the video has none. A playlist opens on its list, and a live stream on its chat. Close the panel to give the video its space, and reopen it from the button beside Like. Ask opens in the same panel from YouTube's button.
@@ -15,9 +15,11 @@ This is an alpha. It requires Chrome 111 or newer and runs on `https://www.youtu
 - One dark player bar shows captions, the current speed and resolution, each a list of the choices YouTube offers, picture-in-picture, YouTube's settings, theater, and fullscreen. On a live stream, a Live button replaces speed and returns to the latest moment. Ads show a yellow progress bar and YouTube's skip button.
 - Leaving a video that is playing keeps it in a mini player, as a card or a slim bar with play, next, and close. This is YouTube's own mini player in Docent's style. You can also choose Open in mini player from the video's More menu.
 - Theater fills the window with the video and moves the side panel below it. The header fades out with the player's controls. Fullscreen shows only the player.
-- Search results and channel pages use the same type, spacing, and controls. Screens with nothing to show yet, such as a signed-out Home, say what to do next. Their topics open a search for that topic.
+- Search results and channel pages use the same type, spacing, and controls. Screens with nothing to show yet, such as a signed-out Home, say what to do next. Their topics open a search for that topic. A private, removed, age-restricted, or members-only video says why it cannot play and shows others below.
+- When a video ends, the player shows what is next, with Play, Replay, and a way to cancel autoplay.
+- If YouTube changes a page so that Docent no longer recognizes it, Docent steps aside there, shows YouTube's version, and says so.
 
-The header keeps YouTube's notifications when you are signed in. Press `Cmd+K` on macOS or `Ctrl+K` elsewhere to focus search, and press it again to leave search.
+The header keeps YouTube's notifications when you are signed in. Press `Cmd+K` on macOS or `Ctrl+K` elsewhere to focus search, and press it again to leave search. Press `?` for the full list of shortcuts.
 
 ## Install
 

@@ -60,13 +60,16 @@ assert.deepStrictEqual(resume(oldVideo('a', '26:30', 28), newVideo('b', '3:00:00
   { id: 'b', title: 'New b', percent: 50, left: '1 hr 30 min left', start: 5400 },
 ]);
 assert.deepStrictEqual(resume(oldVideo('done', '10:00', 100), oldVideo('new', '10:00'), oldVideo('live', undefined, 40), newVideo('live', 'LIVE', 40), newVideo('list', '10:00', 40, 'LOCKUP_CONTENT_TYPE_PLAYLIST')), []);
-assert.strictEqual(resume(...['a', 'b', 'c', 'd'].map(id => oldVideo(id, '10:00', 50))).length, 3);
+assert.strictEqual(resume(...['a', 'b', 'c', 'd'].map(id => oldVideo(id, '10:00', 50))).length, 4);
 assert.strictEqual(unfinished(null).length, 0);
 
 const signal = () => {
   const listeners = [];
   return { addListener: listener => listeners.push(listener), fire: (...args) => listeners.forEach(listener => listener(...args)) };
 };
+
+// deepStrictEqual compares prototypes, and the scripts under test run in realms of their own.
+const plain = value => JSON.parse(JSON.stringify(value));
 
 async function check() {
   const values = {};
@@ -120,10 +123,11 @@ async function check() {
   vm.runInNewContext(fs.readFileSync(`${__dirname}/bridge.js`, 'utf8'), { chrome, document, CustomEvent, console });
   await setImmediate();
   const added = { shorts: false, theme: 'match', panel: 'chapters', mini: 'card', theater: true };
-  assert.deepStrictEqual(received.at(-1), { enabled: false, autoScroll: true, showDislike: false, cyclePlayerOptions: false, ...added });
+  const kept = { toured: false, dropped: [] };
+  assert.deepStrictEqual(plain(received.at(-1)), { enabled: false, autoScroll: true, showDislike: false, cyclePlayerOptions: false, ...added, ...kept });
   await local.set({ enabled: true, autoScroll: false, showDislike: false });
   await setImmediate();
-  assert.deepStrictEqual(received.at(-1), { enabled: true, autoScroll: false, showDislike: false, cyclePlayerOptions: false, ...added });
+  assert.deepStrictEqual(plain(received.at(-1)), { enabled: true, autoScroll: false, showDislike: false, cyclePlayerOptions: false, ...added, ...kept });
   document.dispatchEvent(new Event('docent-open-settings'));
   assert.strictEqual(optionsOpened, 1);
   document.dispatchEvent(new Event('docent-disable'));
@@ -143,11 +147,13 @@ async function check() {
     }
   }
   const written = writes.length;
-  for (const detail of [null, undefined, 'dark', {}, { shorts: 'true' }, { theme: 'blue' }, { panel: null }, { theater: 1 }, { enabled: false }, { toString: true }, { other: true }]) await save(detail);
+  for (const detail of [null, undefined, 'dark', {}, { shorts: 'true' }, { theme: 'blue' }, { panel: null }, { theater: 1 }, { enabled: false }, { toString: true }, { other: true }, { toured: false }, { dropped: 'aZjYr87r1b8:50' }, { dropped: ['../x:1'] }, { dropped: Array(51).fill('aZjYr87r1b8:50') }]) await save(detail);
   assert.strictEqual(writes.length, written, 'the page cannot store other keys or values');
   await save({ mini: 'slim', theme: 'blue', enabled: false });
   assert.deepStrictEqual({ ...writes.at(-1) }, { mini: 'slim' }, 'valid choices are kept without the rest');
   await save({ mini: 'card' });
+  await save({ toured: true, dropped: ['aZjYr87r1b8:50'] });
+  assert.deepStrictEqual(plain([received.at(-1).toured, received.at(-1).dropped]), [true, ['aZjYr87r1b8:50']]);
 
   const attributes = new Set(['dark', 'data-docent', 'data-docent-watch']);
   let removed = 0;
@@ -163,7 +169,9 @@ async function check() {
   const main = vm.createContext({
     document: page, Event, URLSearchParams, location: { pathname: '/watch' }, clearTimeout,
     Option: class { constructor(text, value) { this.textContent = text; this.value = String(value); } get text() { return this.textContent; } },
-    addEventListener() {}, dispatchEvent() { resized++; }, navigator: { platform: 'MacIntel' },
+    addEventListener() {}, dispatchEvent() { resized++; }, navigator: { platform: 'MacIntel', onLine: true }, setInterval() {}, clearInterval() {},
+    // Docent catches its own failures and pauses. Here they fail the check.
+    console: { error: (_, error) => { throw error; } },
     fetch: async url => { fetched.push(url); return { text: async () => historyPage }; },
     requestAnimationFrame: callback => frames.push(callback),
     getComputedStyle: () => ({ overflowY: 'auto' }),
@@ -197,7 +205,8 @@ async function check() {
     element.tagName = tag.toUpperCase();
     element.hidden = false;
     element.showModal = () => { element.open = true; };
-    element.close = () => { element.open = false; };
+    element.close = () => { element.open = false; element.onclose?.(); };
+    element.toggleAttribute = () => {};
     const descend = (each, found = []) => { for (const child of each.children ?? []) { found.push(child); descend(child, found); } return found; };
     element.querySelectorAll = selector => descend(element).filter(child => child.tagName === selector.toUpperCase());
     element.addEventListener = () => {};
@@ -249,11 +258,20 @@ async function check() {
   assert.strictEqual(attributes.has('data-docent-watch'), false);
   assert.deepStrictEqual(tabStates('docent-nav'), [['Home', '/', 'page'], ['Following', '/feed/subscriptions', null], ['Library', '/feed/history', null]]);
   assert.strictEqual(byId('docent-tabs'), undefined, 'the video tabs belong to watch pages');
-  assert.strictEqual(byId('docent-top').hidden, true, 'Keep watching waits for the history');
+  assert.deepStrictEqual(byId('docent-keep').children.map(card => card.className), Array(3).fill('docent-keep-bone'), 'Keep watching holds its place while the history loads');
   await setImmediate();
   assert.strictEqual(byId('docent-top').hidden, false);
   assert.strictEqual(byId('docent-start').hidden, true, 'a feed needs no introduction');
-  assert.deepStrictEqual(byId('docent-keep').children.map(card => card.href), ['/watch?v=resume&t=300s']);
+  const keepLinks = () => byId('docent-keep').children.map(card => card.children[0].href);
+  assert.deepStrictEqual(keepLinks(), ['/watch?v=resume&t=300s']);
+  // A video taken off the row stays off until it has been watched further, unless that is undone.
+  const drops = [];
+  page.addEventListener('docent-save', event => { if (event.detail.dropped) drops.push([...event.detail.dropped]); });
+  byId('docent-keep').children[0].children[1].onclick({ detail: 1 });
+  assert.deepStrictEqual([keepLinks(), byId('docent-top').hidden, byId('docent-toast').textContent], [[], true, 'Removed from Keep watching']);
+  byId('docent-toast').children[0].onclick();
+  assert.deepStrictEqual([keepLinks(), byId('docent-top').hidden], [['/watch?v=resume&t=300s'], false]);
+  assert.deepStrictEqual(drops, [['resume:50'], []]);
   page.dispatchEvent(new Event('yt-navigate-finish'));
   assert.deepStrictEqual(fetched, ['/feed/history'], 'the history is read once until a video opens');
 
@@ -318,7 +336,7 @@ async function check() {
   const configure = (extra = {}) => page.dispatchEvent(new CustomEvent('docent-settings', { detail: { enabled: true, autoScroll: true, shorts: false, theme: 'match', panel: 'chapters', mini: 'card', theater: true, ...extra } }));
   configure();
   const dialog = byId('docent-settings');
-  byId('docent-menu').children.find(entry => entry.textContent === 'Docent settings').onclick();
+  byId('docent-menu').children.find(entry => entry.textContent === 'Docent settings').onclick({ detail: 1 });
   assert.strictEqual(dialog.open, true);
   const buttons = () => dialog.querySelectorAll('button');
   const chosen = () => buttons().filter(button => button.ariaPressed === 'true' || button.ariaChecked === 'true').map(button => button.textContent ?? button.ariaLabel);
@@ -364,11 +382,51 @@ async function check() {
   const asked = [];
   for (const type of ['docent-open-settings', 'docent-disable']) page.addEventListener(type, () => asked.push(type));
   buttons().find(button => button.textContent === 'More settings').onclick();
-  menuPanel.children.find(entry => entry.textContent === 'Show the original YouTube').onclick();
+  menuPanel.children.find(entry => entry.textContent === 'Show the original YouTube').onclick({ detail: 1 });
   assert.strictEqual(menuPanel.hidden, true, 'choosing an entry closes the menu');
   assert.deepStrictEqual(asked, ['docent-open-settings', 'docent-disable']);
 
+  // What moved shows once, on Home, and closing it any way is enough.
+  configure({ toured: false });
+  navigate('/feed/history');
+  assert.strictEqual(byId('docent-tour').open, undefined);
+  navigate('/');
+  assert.strictEqual(byId('docent-tour').open, true);
+  byId('docent-tour').close();
+  assert.deepStrictEqual(saved.at(-1), { toured: true });
+  navigate('/');
+  assert.strictEqual(byId('docent-tour').open, undefined);
+  configure();
+
+  // A page YouTube has changed shows as YouTube made it, under a note.
+  vm.runInContext('pause()', main);
+  assert.deepStrictEqual([attributes.has('data-docent'), attributes.has('data-docent-paused'), byId('docent-top'), byId('docent-paused').children[0].children[0].textContent], [true, true, undefined, 'Docent is paused here']);
+  byId('docent-paused').children[1].children[1].onclick();
+  assert.deepStrictEqual([attributes.has('data-docent-paused'), byId('docent-paused')], [false, undefined]);
+
+  // Why a video cannot play, from YouTube's own answer.
+  const reason = playabilityStatus => { main.blockedCase = { hasAttribute: () => true, playerData: { playabilityStatus } }; return vm.runInContext('blockedBy(blockedCase)', main); };
+  assert.deepStrictEqual([
+    { status: 'ERROR', reason: 'This video is unavailable' }, { status: 'LOGIN_REQUIRED', reason: 'Private video' }, { status: 'LOGIN_REQUIRED', reason: 'Sign in to confirm your age', desktopLegacyAgeGateReason: 1 },
+    { status: 'UNPLAYABLE', reason: 'Join this channel to get access to members-only content like this video.' }, { status: 'LOGIN_REQUIRED', reason: 'Sign in to confirm you’re not a bot' }, { status: 'UNPLAYABLE', reason: 'The page needs to be reloaded.' },
+  ].map(reason), ['removed', 'private', 'age', 'members', undefined, undefined]);
+
+  // What plays next: the playlist's next video, or the one YouTube picked, with the words from its card.
+  const next = contents => { main.nextCase = { contents: { twoColumnWatchNextResults: contents } }; return JSON.parse(JSON.stringify(vm.runInContext('upNext(nextCase)', main) ?? null)); };
+  const listed = (videoId, selected) => ({ playlistPanelVideoRenderer: { videoId, selected, title: { simpleText: videoId }, lengthText: { simpleText: '1:00' }, shortBylineText: { runs: [{ text: 'C' }] } } });
+  assert.deepStrictEqual(next({ playlist: { playlist: { contents: [listed('a', true), listed('b')] } } }), { id: 'b', title: 'b', about: ['C', '1:00'] });
+  assert.strictEqual(next({ playlist: { playlist: { contents: [listed('a'), listed('b', true)] } } }), null);
+  const picked = newVideo('n', '9:02', 0);
+  picked.lockupViewModel.metadata.lockupMetadataViewModel.metadata = { contentMetadataViewModel: { metadataRows: [{ metadataParts: [{ text: { content: 'Channel' } }] }] } };
+  assert.deepStrictEqual(next({ autoplay: { autoplay: { sets: [{ autoplayVideo: { watchEndpoint: { videoId: 'n' } } }] } }, secondaryResults: { results: [newVideo('m', '1:00', 0), picked] } }), { id: 'n', title: 'New n', about: ['Channel', '9:02'] });
+  assert.strictEqual(next({}), null);
+
+  navigate('/feed/channels');
+  assert.strictEqual(tabStates('docent-nav')[1][2], 'page', 'All channels belongs to Following');
+  assert.ok(byId('docent-find'));
+  assert.strictEqual(attributes.has('data-docent-channels'), true);
   navigate('/feed/subscriptions');
+  assert.strictEqual(attributes.has('data-docent-channels'), false);
   assert.strictEqual(tabStates('docent-nav')[1][2], 'page');
   assert.ok(byId('docent-subscriptions'), 'channels sit above Following');
   navigate('/playlist', '?list=WL&si=x');
@@ -380,7 +438,7 @@ async function check() {
   navigate('/');
   assert.strictEqual(byId('docent-keep'), undefined, 'signed out, there is no history to resume');
   assert.ok(byId('docent-sign-in'));
-  assert.deepStrictEqual(byId('docent-menu').children.map(entry => entry.textContent), ['Docent settings', 'Show the original YouTube']);
+  assert.deepStrictEqual(byId('docent-menu').children.map(entry => entry.textContent), ['Docent settings', 'Keyboard shortcuts', 'Show the original YouTube']);
   assert.strictEqual(attributes.has('data-docent-gate'), false);
   navigate('/feed/history');
   assert.deepStrictEqual([attributes.has('data-docent-gate'), byId('docent-start').hidden, byId('docent-start').children[0].textContent], [true, false, 'Pick up where you left off']);
@@ -514,7 +572,8 @@ async function check() {
   };
   Object.defineProperty(actions, 'firstElementChild', { get: () => actions.children[0] ?? null });
   const timers = [];
-  main.setTimeout = (callback, _, ...args) => timers.push(() => callback(...args));
+  // The check on whether the page is known runs much later, and has nothing to do with these.
+  main.setTimeout = (callback, wait, ...args) => wait === 12000 ? 0 : timers.push(() => callback(...args));
   // The flows below start from Up next. The opening rules have their own checks at the end.
   const setWatch = extra => page.dispatchEvent(new CustomEvent('docent-settings', { detail: { enabled: true, autoScroll: true, cyclePlayerOptions: false, panel: 'related', ...extra } }));
   page.activeElement = trigger;
