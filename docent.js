@@ -232,6 +232,7 @@ const menuKeys = menu => event => {
 const showMenu = (open, event) => {
   const menu = $('#docent-menu');
   if (!menu || menu.hasAttribute('data-open') === open) return;
+  menu.toggleAttribute('data-docent-still', Boolean(event && !event.detail) || (open && !event?.detail));
   menu.toggleAttribute('data-open', open);
   menu.inert = !open;
   menu.ariaHidden = String(!open);
@@ -350,6 +351,7 @@ const openDialog = (id, event) => {
   }
   dialog.toggleAttribute('data-docent-still', !event?.detail);
   dialog.showModal();
+  if (id === 'docent-settings') syncSettings(true);
   // The browser rings the first button it focuses. Only someone on the keyboard needs that.
   if (event?.detail) dialog.focus();
 };
@@ -361,8 +363,11 @@ const settingsDialog = () => {
     dialogHead(dialog, 'Docent settings', 'Close settings'),
     ...SETTINGS.map(([key, name, detail, choices]) => {
       const control = choices
-        ? el('div', { className: 'docent-segments', ariaLabel: name }, ...choices.map(([label, value]) =>
-          Object.assign(el('button', { type: 'button', textContent: label, onclick: () => save({ [key]: value }) }), { docentChoice: [key, value] })))
+        ? el('div', { className: 'docent-segments', ariaLabel: name },
+          ...choices.map(([label, value]) =>
+            Object.assign(el('button', { type: 'button', textContent: label, onclick: () => save({ [key]: value }) }), { docentChoice: [key, value] })),
+          el('div', { className: 'docent-segments-active', ariaHidden: 'true' },
+            ...choices.map(([label]) => el('span', { textContent: label }))))
         : Object.assign(el('button', { type: 'button', ariaLabel: name, onclick: () => save({ [key]: settings[key] !== true }) }), { docentChoice: [key, true] });
       control.setAttribute('role', choices ? 'group' : 'switch');
       return el('div', { className: 'docent-setting' },
@@ -463,11 +468,27 @@ const toast = (text, undo, corner = 'left') => {
   document.body.append(node);
   resume();
 };
-const syncSettings = () => $('#docent-settings')?.querySelectorAll('button').forEach(button => {
-  if (!button.docentChoice) return;
-  const [key, value] = button.docentChoice;
-  button[button.getAttribute('role') === 'switch' ? 'ariaChecked' : 'ariaPressed'] = String(settings[key] === value);
-});
+const syncSettings = (instant = false) => {
+  const dialog = $('#docent-settings');
+  if (!dialog) return;
+  dialog.querySelectorAll('button').forEach(button => {
+    if (!button.docentChoice) return;
+    const [key, value] = button.docentChoice;
+    button[button.getAttribute('role') === 'switch' ? 'ariaChecked' : 'ariaPressed'] = String(settings[key] === value);
+  });
+  dialog.querySelectorAll('.docent-segments').forEach(group => {
+    const overlay = group.querySelector('.docent-segments-active');
+    const active = [...group.querySelectorAll('button')].find(button => button.ariaPressed === 'true');
+    const width = overlay?.offsetWidth;
+    if (!overlay || !active || !(width > 0)) return;
+    const left = Math.max(0, active.offsetLeft - 3);
+    const right = Math.max(0, width - (left + active.offsetWidth));
+    if (instant) group.toggleAttribute('data-still', true);
+    overlay.style.clipPath = `inset(0 ${right}px 0 ${left}px round 9px)`;
+    group.toggleAttribute('data-sliding', true);
+    if (instant) requestAnimationFrame(() => group.toggleAttribute('data-still', false));
+  });
+};
 
 // Home keeps YouTube's first four categories beside the title. The rest open from More.
 const chipsOf = header => [...header.querySelectorAll('#chips > yt-chip-cloud-chip-renderer, .ytChipBarViewModelChipWrapper')];
@@ -487,6 +508,7 @@ const showTopics = (open, event) => {
     const rect = $('#docent-more-button')?.getBoundingClientRect?.();
     menu.toggleAttribute('data-flip', Boolean(rect && rect.right < 188));
   }
+  menu.toggleAttribute('data-docent-still', Boolean(event && !event.detail) || (open && !event?.detail));
   menu.toggleAttribute('data-open', open);
   menu.inert = !open;
   menu.ariaHidden = String(!open);
@@ -642,7 +664,7 @@ const syncMini = () => {
     for (const [name, value] of Object.entries(playing ? PAUSE : PLAY)) play.firstChild.firstChild.setAttribute(name, value);
   }
   const time = player.getCurrentTime(), length = player.getDuration(), known = length > 0 && !player.getVideoData?.()?.isLive;
-  $('#docent-mini-progress > span').style.width = known ? `${time / length * 100}%` : '0';
+  $('#docent-mini-progress > span').style.transform = known ? `scaleX(${Math.max(0, Math.min(1, time / length))})` : 'scaleX(0)';
   const left = $('#docent-mini-left'), text = known ? ` · ${timeLeft(length - time)}` : '';
   if (left && left.textContent !== text) left.textContent = text;
 };
@@ -829,12 +851,9 @@ const syncEnded = () => {
     clearInterval(endedTimer);
     endedTimer = undefined;
     if (shown && !('leaving' in shown.dataset)) {
-      if (reducedMotion()) shown.remove();
-      else {
-        shown.dataset.leaving = '';
-        clearTimeout(endedLeaveTimer);
-        endedLeaveTimer = setTimeout(() => { endedLeaveTimer = undefined; shown.remove(); }, 160);
-      }
+      shown.dataset.leaving = '';
+      clearTimeout(endedLeaveTimer);
+      endedLeaveTimer = setTimeout(() => { endedLeaveTimer = undefined; shown.remove(); }, 160);
     }
     return;
   }
@@ -874,7 +893,7 @@ const pause = () => {
   restoreWatch();
   restoreWatch = suspendWatch = () => {};
   for (const id of ['top', 'tabs', 'reopen', 'autoplay', 'blocked', 'paused']) $(`#docent-${id}`)?.remove();
-  for (const name of ['watch', 'gate', 'empty', 'channels', 'blocked', 'comments']) root.toggleAttribute(`data-docent-${name}`, false);
+  for (const name of ['watch', 'gate', 'empty', 'channels', 'blocked', 'comments', 'to-watch']) root.toggleAttribute(`data-docent-${name}`, false);
   delete root.dataset.docentPanel;
   root.toggleAttribute('data-docent-paused', true);
   const note = el('section', { id: 'docent-paused' },
@@ -1006,7 +1025,7 @@ function build(tries) {
     endedTimer = undefined;
     feedObserver.disconnect();
     document.querySelectorAll('[data-docent-node]').forEach(node => node.remove());
-    for (const name of ['docent', 'docent-watch', 'docent-gate', 'docent-empty', 'docent-channels', 'docent-paused', 'docent-blocked', 'docent-comments']) {
+    for (const name of ['docent', 'docent-watch', 'docent-gate', 'docent-empty', 'docent-channels', 'docent-paused', 'docent-blocked', 'docent-comments', 'docent-to-watch']) {
       root.toggleAttribute(`data-${name}`, false);
     }
     delete root.dataset.docentPanel;
@@ -1061,6 +1080,7 @@ function build(tries) {
   root.toggleAttribute('data-docent-paused', false);
   root.toggleAttribute('data-docent-blocked', false);
   root.toggleAttribute('data-docent-comments', false);
+  root.toggleAttribute('data-docent-to-watch', false);
   if (!onWatchPage) delete root.dataset.docentPanel;
   applyTheme();
   ensureShell(page, inLibrary, signedOut);
@@ -1516,9 +1536,16 @@ function build(tries) {
   }
 }
 
-document.addEventListener('yt-navigate-start', () => {
+document.addEventListener('yt-navigate-start', event => {
   clearTimeout(setupTimer);
   suspendWatch();
+  if (settings?.enabled && event.detail?.pageType === 'watch') {
+    document.documentElement.toggleAttribute('data-docent-to-watch', true);
+  }
+});
+document.addEventListener('yt-navigate-error', () => {
+  document.documentElement.toggleAttribute('data-docent-to-watch', false);
+  setup();
 });
 document.addEventListener('yt-navigate-finish', () => setup());
 document.addEventListener('DOMContentLoaded', () => setup());
@@ -1597,13 +1624,13 @@ addEventListener('keydown', event => {
   if (event.key === 'Escape' && $('#docent-menu')?.hasAttribute('data-open')) {
     event.preventDefault();
     event.stopPropagation();
-    showMenu(false);
+    showMenu(false, { detail: 0 });
     $('#docent-account').focus();
   }
   if (event.key === 'Escape' && $('#docent-more-menu')?.hasAttribute('data-open')) {
     event.preventDefault();
     event.stopPropagation();
-    showTopics(false);
+    showTopics(false, { detail: 0 });
     $('#docent-more-button').focus();
   }
   // YouTube's own list of keys names some that Docent moves, so Docent's opens in its place.
