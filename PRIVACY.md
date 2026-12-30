@@ -2,15 +2,17 @@
 
 Docent for YouTube is maintained by Vedaant Rajoo.
 
-Last updated: November 18, 2026
+Last updated: December 30, 2026
 
 Docent changes the layout of desktop YouTube. It uses information in your YouTube tab to display navigation, manage native panels, and provide playback controls. The extension has no developer-operated server or analytics service.
 
 ## Information used in your YouTube tab
 
-Docent reads the current YouTube page address and video identifier to apply the right layout as you navigate. It uses YouTube's guide data to show subscribed channels in the rail, including channel names, identifiers, image URLs, and indicators for new videos.
+Docent reads the current YouTube page address and video identifier to apply the right layout as you navigate. It uses YouTube's guide data to show subscribed channels above the Following page, including channel names, identifiers, image URLs, and indicators for new videos. It copies the address of your account picture from YouTube's header for its own account button.
 
-The extension also uses player state, available playback speeds and video qualities, whether the video offers live chat or chat replay, panel visibility, and transcript row positions. It handles clicks on page controls and the search keyboard shortcut to open panels and restore focus. Your browser's platform name determines whether the shortcut hint says Cmd or Ctrl. Docent does not keep a record of clicks, keystrokes, or videos watched.
+On the home page, while you are signed in, Docent reads your YouTube watch history page to show up to three videos you left partway. It uses each video's identifier, title, length, and how much of it you watched. This list stays in the tab's memory and is read again after you open a video.
+
+The extension also uses player state, available playback speeds and video qualities, whether the video offers live chat or chat replay, panel visibility, and transcript row positions. It handles clicks on page controls and the search keyboard shortcut to open panels and restore focus. Your browser's platform name determines whether the shortcut hint says Cmd or Ctrl. Docent does not keep a record of clicks, keystrokes, or videos watched outside that list.
 
 This information stays in the tab's memory. Docent does not save a copy of YouTube page content in extension storage. Cached guide data can remain until the tab is closed or fully reloaded.
 
@@ -29,7 +31,7 @@ These preferences apply across YouTube tabs in the same Chrome profile. They rem
 
 ## Requests to YouTube
 
-While enabled, Docent can ask YouTube's existing guide service to load your subscriptions. It also displays channel images from the URLs YouTube supplies. These requests use your browser's existing YouTube session and can expose ordinary request information, such as your IP address, to YouTube and its image providers.
+While enabled, Docent can ask YouTube's existing guide service to load your subscriptions, and can load your watch history page. It also displays channel images, your account picture, and video stills from YouTube's image servers. These requests use your browser's existing YouTube session and can expose ordinary request information, such as your IP address, to YouTube and its image providers.
 
 YouTube continues to handle video playback and interactions with its own features under [Google's privacy policy](https://policies.google.com/privacy). Docent does not read your passwords, authentication cookies, or sign-in tokens.
 

@@ -2,108 +2,157 @@
    sets while enabled. The !important flags beat YouTube's own styles. */
 html[data-docent] {
   --docent-bg: #0c0c0e;
-  --docent-card: #161618;
-  --docent-line: rgba(255, 255, 255, .08);
-  --docent-muted: #9a9aa1;
-  --docent-fill: rgba(255, 255, 255, .08);
-  --docent-text: #d6d6da;
-  --docent-ring: #a9b8e8;
+  --docent-card: #161619;
+  --docent-field: #1a1a1d;
+  --docent-on: #2a2a2f;
+  --docent-text: #f4f3f0;
+  --docent-soft: #c9c9ce;
+  --docent-muted: #a9a9af;
+  --docent-accent: #ff4b55;
 
   &, & body, & ytd-app, & ytd-masthead { background: var(--docent-bg) !important; }
-  /* YouTube frosts its header on some pages, home and search among them, and marks them with frosted-glass-mode.
-     Docent keeps that glass in its own colour and starts it after the rail, so the logo and rail stay one solid
-     column. On home, #frosted-glass also sits behind the pinned categories. Elsewhere the solid ytd-masthead
-     covers #background. */
-  & ytd-masthead[frosted-glass-mode]:not([frosted-glass-mode=none]) { background: transparent !important; }
-  & :is(ytd-masthead #background, #frosted-glass) { left: 64px; right: 0; width: auto; background: color-mix(in srgb, var(--docent-bg) 80%, transparent) !important; }
-  & :is(#cinematics, #cinematics-container, ytd-guide, ytd-mini-guide) { display: none !important; }
-  & ytd-app { --app-drawer-width: 64px; --ytd-mini-guide-width: 64px; --ytd-persistent-guide-width: 64px; }
-
-  /* Header: the search box alone in the middle, plus Docent's buttons */
-  & ytd-masthead :is(#start, #end, #voice-search-button, .ytSearchboxComponentSearchButton, .ytSearchboxComponentClearButtonWrapper) { display: none !important; }
-  /* Room for the ⌘K hint where YouTube's hidden clear button was. */
-  & yt-searchbox input.ytSearchboxComponentInput { padding-right: 40px !important; }
-  & ytd-masthead #container { justify-content: center !important; }
-  /* Keep search clear of the header controls. */
-  & ytd-masthead #center { flex: 0 1 520px !important; max-width: calc(100vw - 320px) !important; margin: 0 !important; }
-  & ytd-masthead .ytSearchboxComponentInputBox { border-radius: 10px !important; background: #18181b !important; border-color: var(--docent-line) !important; }
-  & yt-searchbox { position: relative; }
-  & #docent-kbd { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font: 500 11px/1 Roboto, Arial, sans-serif; color: var(--docent-muted); border: 1px solid var(--docent-line); border-radius: 6px; padding: 4px 6px; pointer-events: none; }
-  & :is(#docent-logo, #docent-nav, #docent-reload, #docent-panels) { position: fixed; top: 10px; z-index: 2100; }
-  & :is(#docent-nav, #docent-reload, #docent-panels) { display: flex; gap: 4px; }
-  & #docent-nav { left: 80px; }
-  & #docent-reload { right: 16px; }
-  & #docent-panels { right: 64px; }
-  & #docent-panels [hidden] { display: none; }
-  /* Keep YouTube's menu handlers, notification count and account eligibility. */
-  &[data-docent-home] ytd-masthead {
-    & #center { max-width: calc(100vw - 360px) !important; }
-    & #end { display: flex !important; position: fixed; top: 10px; right: 64px; height: 36px; min-width: 0 !important; padding: 0 !important; z-index: 2100; }
-    /* ponytail: Create here and Clip/Thanks under the video match YouTube's English aria-labels; tag those buttons with a data-docent-* marker from docent.js when supporting other UI languages. */
-    & #end > :not(#buttons), & #buttons > :not(ytd-notification-topbar-button-renderer, :has([aria-label=Create])) { display: none !important; }
-    & #buttons { display: flex; gap: 4px; margin: 0 !important; }
-    & #buttons > :is(ytd-notification-topbar-button-renderer, :has([aria-label=Create])) { width: 36px !important; height: 36px !important; margin: 0 !important; padding: 0 !important; }
-    & #end :is(yt-icon-button, button) { width: 36px !important; height: 36px !important; }
-    & #end button { box-sizing: border-box; display: grid !important; place-items: center; border: 0 !important; border-radius: 10px !important; padding: 8px !important; background: transparent !important; color: var(--docent-text) !important; cursor: pointer; }
-    & #end button:hover { background: var(--docent-fill) !important; }
-    & #end yt-icon { width: 20px !important; height: 20px !important; }
-    & button[aria-label=Create] > :not(yt-touch-feedback-shape, yt-interaction) { display: none !important; }
-    & button[aria-label=Create]::before { content: '+'; font: 300 26px/20px Arial, sans-serif; }
+  /* The header is solid on every page, so YouTube's frosted glass has nothing to do. */
+  & :is(ytd-masthead #background, #frosted-glass, #cinematics, #cinematics-container, ytd-guide, ytd-mini-guide, ytd-mini-guide-renderer) { display: none !important; }
+  & ytd-app { --app-drawer-width: 0px; --ytd-mini-guide-width: 0px; --ytd-persistent-guide-width: 0px; }
+  & ytd-page-manager#page-manager { margin-left: 0 !important; }
+  & [data-docent-node][hidden], & [data-docent-node] [hidden] { display: none !important; }
+  & :is(#docent-header, #docent-top, #docent-tabs, #docent-autoplay) {
+    color: var(--docent-text); font: 400 14px/1.4 Roboto, Arial, sans-serif;
+    & a { color: inherit; text-decoration: none; }
+    & button { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    & :is(a, button):focus-visible { outline: 2px solid var(--docent-text); outline-offset: 2px; }
   }
-  & .docent-icon { all: unset; flex: none; cursor: pointer; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--docent-text); }
-  & .docent-icon:hover { background: var(--docent-fill); }
-  & #docent-panels [aria-pressed=true] { background: #ededee; color: #141416; }
-  & :is(.docent-icon, ytd-masthead #end button):focus-visible { outline: 2px solid var(--docent-ring); outline-offset: 2px; }
 
-  /* Icon rail */
-  & #docent-logo { left: 14px; width: 36px; height: 36px; display: grid; place-items: center; }
-  & #docent-rail { position: fixed; top: 56px; left: 0; bottom: 0; width: 64px; z-index: 2050; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0; background: var(--docent-bg); box-sizing: border-box; }
-  & #docent-subscriptions { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--docent-line); }
-  & #docent-subscriptions:empty { border-top: 0; }
-  & #docent-subscriptions img { width: 26px; height: 26px; border-radius: 50%; }
-  & .docent-new { position: relative; }
-  & .docent-new::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #3ea6ff; }
-  & ytd-page-manager#page-manager { margin-left: 64px !important; }
+  /* Header: Docent's mark and tabs, YouTube's search in the space between, its notifications, then the account */
+  & ytd-masthead :is(#start, #voice-search-button, .ytSearchboxComponentSearchButton, .ytSearchboxComponentClearButtonWrapper, .ytSearchboxComponentInnerSearchIcon) { display: none !important; }
+  & ytd-masthead #container { box-sizing: border-box; justify-content: center !important; padding: 0 144px 0 356px !important; }
+  & ytd-masthead #center { flex: 0 1 460px !important; min-width: 0 !important; max-width: 460px !important; margin: 0 !important; }
+  & ytd-masthead .ytSearchboxComponentInputBox {
+    box-sizing: border-box; height: 40px !important; margin: 0 !important; padding: 0 0 0 42px !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important;
+    background: var(--docent-field) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9a9af' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M16.5 16.5L21 21'/></svg>") 14px center / 18px no-repeat !important;
+  }
+  & ytd-masthead .ytSearchboxComponentInputBox:focus-within { outline: 2px solid var(--docent-text); outline-offset: 2px; }
+  /* Room for the ⌘K hint where YouTube's hidden clear button was. */
+  & yt-searchbox input.ytSearchboxComponentInput { padding-right: 56px !important; color: var(--docent-text) !important; font-size: 15px !important; }
+  & yt-searchbox { position: relative; margin: 0 !important; }
+  & #docent-kbd { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font: 400 13px/1 Roboto, Arial, sans-serif; color: var(--docent-muted); pointer-events: none; }
+  & #docent-logo { position: fixed; top: 6px; left: 32px; width: 32px; height: 44px; display: grid; place-items: center; }
+  & #docent-nav { position: fixed; top: 6px; left: 84px; display: flex; gap: 4px; }
+  & #docent-nav a { position: relative; padding: 0 14px; color: var(--docent-muted); font-size: 15px; font-weight: 500; line-height: 44px; }
+  & #docent-nav a:is(:hover, [aria-current=page]) { color: var(--docent-text); }
+  & #docent-nav a[aria-current=page]::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 5px; height: 2px; border-radius: 2px; background: currentColor; }
+  & #docent-account { position: fixed; top: 6px; right: 32px; width: 44px; height: 44px; display: grid; place-items: center; }
+  & #docent-account :is(img, svg) { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+  & #docent-account svg { box-sizing: border-box; padding: 5px; background: var(--docent-text); color: var(--docent-bg); }
+  & #docent-menu { position: fixed; top: 58px; right: 28px; width: 248px; padding: 8px; box-sizing: border-box; border-radius: 16px; background: #222226; box-shadow: 0 16px 40px rgba(0, 0, 0, .5); }
+  & .docent-menu-item { display: block; box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px !important; border-radius: 10px; line-height: 44px !important; text-align: left; }
+  & .docent-menu-item:hover { background: var(--docent-on) !important; }
+  /* YouTube keeps its own notifications handler and count. Its account picture stays laid out, unseen, so that
+     YouTube loads the image Docent's button copies. */
+  & ytd-masthead #end {
+    position: fixed; top: 6px; right: 80px; width: 44px; height: 44px; min-width: 0 !important; margin: 0 !important; padding: 0 !important;
+    & > :not(#buttons), & #buttons > :not(ytd-notification-topbar-button-renderer, :has(#avatar-btn)) { display: none !important; }
+    & #buttons { display: block; margin: 0 !important; }
+    & #buttons > :has(#avatar-btn) { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+    & ytd-notification-topbar-button-renderer, & ytd-notification-topbar-button-renderer :is(yt-icon-button, button) { box-sizing: border-box; width: 44px !important; height: 44px !important; margin: 0 !important; padding: 0 !important; }
+    & button { display: grid !important; place-items: center; border-radius: 12px !important; background: transparent !important; color: var(--docent-text) !important; }
+    & button:focus-visible { outline: 2px solid var(--docent-text); outline-offset: 2px; }
+    & :is(.yt-spec-icon-badge-shape__badge, .ytSpecIconBadgeShapeBadge) { top: 0 !important; right: 0 !important; left: auto !important; width: 8px !important; min-width: 0 !important; height: 8px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: var(--docent-accent) !important; font-size: 0 !important; }
+  }
+  @media (max-width: 800px) {
+    & #docent-logo { left: 12px; }
+    & #docent-nav { left: 48px; gap: 0; }
+    & #docent-nav a { padding: 0 8px; }
+    & #docent-nav a[aria-current=page]::after { left: 8px; right: 8px; }
+    & #docent-account { right: 8px; }
+    & #docent-menu { right: 8px; }
+    & ytd-masthead #end { right: 52px; }
+    & ytd-masthead #container { padding: 0 108px 0 272px !important; }
+  }
 
-  /* Home categories keep YouTube's scrolling and selection behavior. */
+  /* Docent's section above YouTube's page. The page manager lays its pages out in a row. */
+  & ytd-page-manager#page-manager:has(> #docent-top) { display: block !important; }
+  & #docent-top { padding: 16px 40px 0; }
+  & #docent-top h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; line-height: 1.4; }
+  & #docent-keep {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; margin-bottom: 16px;
+    & a { display: flex; align-items: center; gap: 14px; padding: 8px; border-radius: 14px; background: var(--docent-card); }
+    & a:hover { background: var(--docent-field); }
+    & .docent-still { flex: none; position: relative; width: 120px; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; }
+    & img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    & .docent-done { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--docent-accent); }
+    & .docent-about { min-width: 0; display: flex; flex-direction: column; gap: 3px; color: var(--docent-muted); font-size: 13px; }
+    & .docent-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--docent-text); font-size: 14px; font-weight: 500; line-height: 1.3; }
+  }
+  & #docent-subscriptions { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #3a3a40 transparent; padding: 4px; margin: -4px -4px 8px; }
+  & .docent-channel { flex: none; position: relative; box-sizing: border-box; width: 96px; padding: 10px 4px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12.5px; }
+  & .docent-channel:hover { background: var(--docent-on); }
+  & .docent-channel img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; }
+  & .docent-channel span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .docent-new::after { content: ''; position: absolute; top: 10px; right: 22px; width: 8px; height: 8px; border: 2px solid var(--docent-bg); border-radius: 50%; background: var(--docent-accent); }
+  & #docent-library { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  & #docent-library a { padding: 0 14px; border-radius: 10px; background: var(--docent-field); font-weight: 500; line-height: 36px; }
+  & #docent-library a:hover { background: var(--docent-on); }
+  & #docent-library a[aria-current=page] { background: var(--docent-text); color: var(--docent-bg); }
+
+  /* Home and Following: one grid, as many columns as fit */
+  & ytd-browse:is([page-subtype=home], [page-subtype=subscriptions]) {
+    & ytd-two-column-browse-results-renderer { width: auto !important; max-width: none !important; margin: 0 40px !important; }
+    & #primary { padding: 0 !important; margin: 0 !important; }
+    & ytd-rich-grid-renderer > #header { width: auto !important; margin: 0 !important; padding: 0 !important; }
+    & ytd-rich-grid-renderer > #contents { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); grid-auto-flow: dense; gap: 28px 20px; width: auto !important; max-width: none !important; margin: 0 !important; padding: 16px 0 48px !important; }
+    & ytd-rich-grid-renderer > #contents > * { width: auto !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; }
+    & ytd-rich-grid-renderer > #contents > :not(ytd-rich-item-renderer) { grid-column: 1 / -1; }
+    & :is(ytd-thumbnail, yt-thumbnail-view-model, .ytThumbnailViewModelImage) { border-radius: 12px !important; }
+    & :is(#avatar-container, .yt-lockup-metadata-view-model__avatar, .ytLockupMetadataViewModelAvatar) { display: none !important; }
+    & :is(#video-title, .yt-lockup-metadata-view-model__title, .ytLockupMetadataViewModelTitle) { color: var(--docent-text) !important; font-size: 15px !important; font-weight: 500 !important; line-height: 1.35 !important; }
+    & :is(#metadata-line, #channel-name, yt-content-metadata-view-model) { color: var(--docent-muted) !important; font-size: 13px !important; line-height: 1.4 !important; }
+    /* The channel, views and age share a line. */
+    & yt-content-metadata-view-model { display: block !important; }
+    & :is(.yt-content-metadata-view-model__metadata-row, .ytContentMetadataViewModelMetadataRow) { display: inline !important; font-size: inherit !important; line-height: inherit !important; }
+    & :is(.yt-content-metadata-view-model__metadata-row, .ytContentMetadataViewModelMetadataRow) + *::before { content: ' · '; }
+  }
+  & :is(yt-thumbnail-badge-view-model, ytd-thumbnail-overlay-time-status-renderer) badge-shape { border-radius: 6px !important; background: rgba(12, 12, 14, .86) !important; color: #fff !important; font-weight: 500 !important; }
+
+  /* Home's categories sit beside the feed's title and scroll away with it. YouTube keeps their scrolling and selection. */
   & ytd-browse[page-subtype=home] ytd-feed-filter-chip-bar-renderer {
-    & yt-chip-cloud-chip-renderer { margin-right: 8px !important; }
+    height: auto !important; margin: 0 !important; border: 0 !important; background: transparent !important;
+    & #chips-wrapper { position: static !important; display: flex !important; align-items: center; justify-content: space-between !important; gap: 24px; width: auto !important; height: auto !important; margin: 0 !important; padding: 16px 0 0 !important; border: 0 !important; background: transparent !important; transform: none !important; }
+    & #chips-wrapper::before { content: 'For you'; flex: none; color: var(--docent-text); font: 600 18px/1.4 Roboto, Arial, sans-serif; }
+    & #chips-content { position: relative; min-width: 0; background: transparent !important; }
+    & #scroll-container { min-width: 0; }
+    & yt-chip-cloud-chip-renderer { margin: 0 4px 0 0 !important; }
     & :is(yt-chip-cloud-chip-renderer:not(:has(chip-shape)), .ytChipShapeInactive, .ytChipShapeInactiveRedesign, .ytChipShapeActive, .ytChipShapeActiveRedesign) {
-      box-sizing: border-box; height: 32px !important; padding: 0 14px !important; border: 1px solid var(--docent-line) !important;
-      border-radius: 999px !important; background: transparent !important; color: #b3b3ba !important; font: 500 13px/30px Roboto, Arial, sans-serif !important;
+      box-sizing: border-box; height: 36px !important; padding: 0 14px !important; border: 0 !important;
+      border-radius: 10px !important; background: var(--docent-field) !important; color: var(--docent-text) !important; font: 500 14px/36px Roboto, Arial, sans-serif !important;
     }
     & .ytChipShapeText { font: inherit !important; }
-    & :is(yt-chip-cloud-chip-renderer:not([selected], :has(chip-shape)), .ytChipShapeInactive, .ytChipShapeInactiveRedesign):hover { background: var(--docent-fill) !important; color: #f1f1f1 !important; }
-    & :is(yt-chip-cloud-chip-renderer[selected]:not(:has(chip-shape)), .ytChipShapeActive, .ytChipShapeActiveRedesign) { background: #ededee !important; border-color: #ededee !important; color: #141416 !important; }
-    & yt-chip-cloud-chip-renderer:is(:focus-visible, :has(:focus-visible)) { outline: 2px solid #ededee; outline-offset: 3px; border-radius: 999px; }
-    /* Solid behind the categories, unless YouTube pins them on its frosted header. There it leaves them
-       see-through and drops the arrow fades. */
-    &:not([frosted-glass-mode=with-chipbar]) {
-      &, & #chips-content, & :is(#left-arrow, #right-arrow) { background: var(--docent-bg) !important; }
-      & #left-arrow::after { background: linear-gradient(to right, var(--docent-bg), transparent) !important; }
-      & #right-arrow::before { background: linear-gradient(to left, var(--docent-bg), transparent) !important; }
-    }
+    & :is(yt-chip-cloud-chip-renderer:not([selected], :has(chip-shape)), .ytChipShapeInactive, .ytChipShapeInactiveRedesign):hover { background: var(--docent-on) !important; }
+    & :is(yt-chip-cloud-chip-renderer[selected]:not(:has(chip-shape)), .ytChipShapeActive, .ytChipShapeActiveRedesign) { background: var(--docent-text) !important; color: var(--docent-bg) !important; }
+    & yt-chip-cloud-chip-renderer:is(:focus-visible, :has(:focus-visible)) { outline: 2px solid var(--docent-text); outline-offset: -2px; border-radius: 10px; }
+    & :is(#left-arrow, #right-arrow) { background: var(--docent-bg) !important; }
+    & #left-arrow::after { background: linear-gradient(to right, var(--docent-bg), transparent) !important; }
+    & #right-arrow::before { background: linear-gradient(to left, var(--docent-bg), transparent) !important; }
   }
 
-  /* The selected component uses the column. Ordinary videos start without one, and so does every load
-     and navigation while docent.js waits for the new video before choosing a panel. */
-  & ytd-watch-flexy { --ytd-watch-flexy-sidebar-width: 360px !important; }
-  &:is(:not([data-docent-panel]), [data-docent-panel=none]) ytd-watch-flexy {
-    --ytd-watch-flexy-sidebar-width: 0px !important; --ytd-watch-flexy-sidebar-min-width: 0px !important;
-    & #primary { flex: 1 !important; min-width: 0 !important; max-width: none !important; }
-    & #secondary { display: none !important; }
-  }
+  /* The column beside the video shows one of YouTube's components at a time, under Docent's tabs. */
+  & ytd-watch-flexy { --ytd-watch-flexy-sidebar-width: 380px !important; }
   /* Until YouTube's app starts, a fresh load or refresh shows the skeleton from YouTube's HTML: a player sized for
      the native column layout, and in some builds placeholder videos beside it. The real player first appears in
-     that skeleton too. Give it the place and size Docent's player takes (after the rail, as wide as fits, 16:9),
-     so the video doesn't jump when the app takes over. */
+     that skeleton too. Give it the place and size Docent's player takes (centred with the column, limited by the
+     window's height as YouTube does), so the video doesn't jump when the app takes over. */
   & #watch-page-skeleton #related { display: none !important; }
   @media (min-width: 1001px) {
-    & #player.skeleton.flexy { max-width: none !important; margin: 56px 0 0 !important; padding: 12px 16px 0 80px !important; }
+    & #player.skeleton.flexy { max-width: none !important; margin: 56px 0 0 !important; padding: 12px 428px 0 24px !important; }
     & #player.skeleton.flexy #player-wrap { width: auto !important; }
-    & #player.skeleton.flexy :is(#player-api, #player-placeholder) { width: min(100%, (100vh - 116px) * 16 / 9) !important; height: auto !important; aspect-ratio: 16 / 9; border-radius: 16px; }
+    & #player.skeleton.flexy :is(#player-api, #player-placeholder) { width: min(100%, (100vh - 216px) * 16 / 9) !important; height: auto !important; margin: 0 auto !important; aspect-ratio: 16 / 9; border-radius: 16px; }
   }
-  & ytd-watch-flexy :is(#secondary-inner, #primary :is(#panels, #chat-container)) { box-sizing: border-box; display: flex; flex-direction: column; background: var(--docent-card); border: 1px solid var(--docent-line); border-radius: 16px; overflow: hidden; }
+  & ytd-watch-flexy :is(#secondary-inner, #primary :is(#panels, #chat-container)) { box-sizing: border-box; display: flex; flex-direction: column; background: var(--docent-card); border: 0; border-radius: 16px; overflow: hidden; }
+  & ytd-watch-flexy #secondary-inner { padding: 10px 8px 0; }
+  & #docent-tabs { flex: none; order: -1; display: flex; flex-wrap: wrap; gap: 2px; padding-bottom: 8px; }
+  & #docent-tabs button { height: 40px; padding: 0 11px; border-radius: 10px; color: var(--docent-soft); font-weight: 500; white-space: nowrap; }
+  & #docent-tabs button:hover { background: var(--docent-on); }
+  & #docent-tabs button[aria-pressed=true] { background: var(--docent-text); color: var(--docent-bg); }
   /* At narrow widths YouTube moves panels and chat below the player. Bound those too. */
   & ytd-watch-flexy #primary :is(#panels, #chat-container) { min-height: 0; height: calc(100vh - 84px); max-height: calc(100vh - 84px); }
   & ytd-watch-flexy #primary #chat-container:has(ytd-live-chat-frame[collapsed]) { height: auto; }
@@ -115,31 +164,45 @@ html[data-docent] {
   }
   & #secondary :is(#panels, #chat-container, #playlist, #related) { flex: 1; min-height: 0; }
   & #secondary :is(#panels, #chat-container) { display: flex; flex-direction: column; }
-  & #secondary #related { overflow-y: auto; scrollbar-width: thin; padding: 12px; }
+  & #secondary #related { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a3a40 transparent; padding: 0 0 12px; }
   & #secondary #playlist { margin: 0 !important; height: 100% !important; max-height: none !important; }
   &[data-docent-panel=chat] #secondary:has(ytd-live-chat-frame[collapsed]),
   &[data-docent-panel=playlist] #secondary:has(#playlist[collapsed]) { height: auto !important; }
   /* YouTube is testing a chip redesign (outlined chips, a faint fill on the selected one) that barely
      marks the selection on the card, so chips in the column get one look whichever design is served. */
-  & #secondary :is(.ytChipShapeInactive, .ytChipShapeInactiveRedesign) { border: 0 !important; background: var(--docent-fill) !important; color: var(--docent-text) !important; }
-  & #secondary :is(.ytChipShapeInactive, .ytChipShapeInactiveRedesign):hover { background: rgba(255, 255, 255, .14) !important; }
-  & #secondary :is(.ytChipShapeActive, .ytChipShapeActiveRedesign) { border: 0 !important; background: #ededee !important; color: #141416 !important; }
-  & #secondary-inner > :not(#panels, #chat-container, #playlist, #related),
+  & #secondary :is(.ytChipShapeInactive, .ytChipShapeInactiveRedesign) { border: 0 !important; background: #232327 !important; color: var(--docent-text) !important; }
+  & #secondary :is(.ytChipShapeInactive, .ytChipShapeInactiveRedesign):hover { background: var(--docent-on) !important; }
+  & #secondary :is(.ytChipShapeActive, .ytChipShapeActiveRedesign) { border: 0 !important; background: var(--docent-text) !important; color: var(--docent-bg) !important; }
+  & #secondary-inner > :not(#docent-tabs, #panels, #chat-container, #playlist, #related),
   &:not([data-docent-panel=native]) ytd-watch-flexy #panels,
   &:not([data-docent-panel=chat]) ytd-watch-flexy #chat-container,
   &:not([data-docent-panel=playlist]) ytd-watch-flexy #playlist,
-  &:not([data-docent-panel=related]) ytd-watch-flexy #related,
+  &[data-docent-panel]:not([data-docent-panel=related]) ytd-watch-flexy #related,
   & #panels > :not([data-docent-native]),
   &:has(#panels > [data-docent-native][target-id=engagement-panel-comments-section]) #primary ytd-comments#comments { display: none !important; }
   & :is(ytd-live-chat-frame#chat, #panels ytd-engagement-panel-section-list-renderer[visibility=ENGAGEMENT_PANEL_VISIBILITY_EXPANDED]) { flex: 1; height: auto !important; min-height: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; }
   & #panels ytd-engagement-panel-section-list-renderer[visibility=ENGAGEMENT_PANEL_VISIBILITY_EXPANDED] { max-height: none !important; background: transparent !important; }
-  & #docent-related-header { position: sticky; top: -12px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 4px; background: var(--docent-card); }
-  & #docent-related-header h2 { margin: 0; color: #ededee; font: 500 14px/1.5 Roboto, Arial, sans-serif; }
-  & :is(.docent-menu-item, #docent-related-header button) { border: 0; background: transparent; color: #ededee; font: 14px/1.5 Roboto, Arial, sans-serif; cursor: pointer; }
-  & #docent-related-header button { padding: 6px; border-radius: 6px; }
-  & .docent-menu-item { display: block; width: 100%; padding: 12px 16px; text-align: left; }
-  & :is(.docent-menu-item, #docent-related-header button):hover { background: var(--docent-fill); }
-  & :is(.docent-menu-item, #docent-related-header button):focus-visible { outline: 2px solid var(--docent-ring); outline-offset: -2px; }
+  & #docent-autoplay { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; color: var(--docent-muted); font-size: 13px; }
+  & #docent-autoplay button { flex: none; width: 44px; height: 44px; display: flex; align-items: center; }
+  & #docent-autoplay button::before { content: ''; box-sizing: border-box; width: 40px; height: 24px; border-radius: 24px; background: radial-gradient(circle at 12px, var(--docent-soft) 8.5px, transparent 9.5px) #3a3a40; }
+  & #docent-autoplay button[aria-checked=true]::before { background: radial-gradient(circle at 28px, var(--docent-bg) 8.5px, transparent 9.5px) var(--docent-text); }
+  /* Up next: small stills beside their titles */
+  & #related :is(yt-lockup-view-model, ytd-compact-video-renderer) { display: block; margin: 0 !important; padding: 8px; border-radius: 12px; }
+  & #related :is(yt-lockup-view-model, ytd-compact-video-renderer):hover { background: var(--docent-on); }
+  & #related :is(.yt-lockup-view-model__content-image, .ytLockupViewModelContentImage, ytd-compact-video-renderer ytd-thumbnail) { flex: none !important; width: 124px !important; min-width: 0 !important; height: auto !important; margin: 0 !important; padding: 0 12px 0 0 !important; }
+  & #related :is(yt-thumbnail-view-model, ytd-thumbnail a) { border-radius: 8px !important; }
+  & #related :is(#video-title, .yt-lockup-metadata-view-model__title, .ytLockupMetadataViewModelTitle) { color: var(--docent-text) !important; font-size: 14px !important; font-weight: 500 !important; line-height: 1.3 !important; }
+  & #related :is(#metadata-line, #channel-name, yt-content-metadata-view-model) { color: var(--docent-muted) !important; font-size: 13px !important; }
+  /* Chapters: the time, then the name. The tab already names the list. */
+  & #panels [target-id*=macro-markers] > #header { display: none !important; }
+  & #panels ytd-macro-markers-list-item-renderer {
+    border-radius: 12px;
+    &[active] { background: var(--docent-on) !important; }
+    & #thumbnail { display: none !important; }
+    & #details { display: flex !important; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 14px; min-height: 48px; margin: 0 !important; padding: 0 12px !important; }
+    & #details h4 { margin: 0 !important; color: var(--docent-text) !important; font-size: 14px !important; font-weight: 500 !important; }
+    & #details #time { flex: none; min-width: 42px; margin: 0 !important; padding: 0 !important; background: none !important; color: var(--docent-muted) !important; font-size: 13px !important; font-weight: 400 !important; font-variant-numeric: tabular-nums; }
+  }
   @media (max-width: 1000px) {
     & ytd-watch-flexy #columns { display: flex !important; flex-direction: column !important; }
     & ytd-watch-flexy #primary { box-sizing: border-box; width: calc(100% - 32px) !important; min-width: 0 !important; max-width: none !important; margin: 0 16px !important; padding: 0 !important; }
@@ -147,46 +210,50 @@ html[data-docent] {
   }
 
   /* Transcript rows */
-  & #panels transcript-segment-view-model { display: flex !important; align-items: baseline; gap: 12px; padding: 6px 8px; border-radius: 8px; font-size: 13px !important; font-weight: 400 !important; line-height: 20px !important; color: #c9c9ce; }
-  & #panels transcript-segment-view-model .ytAttributedStringHost { font-size: 13px !important; font-weight: 400 !important; }
+  & #panels transcript-segment-view-model { display: flex !important; align-items: baseline; gap: 14px; padding: 10px 12px; border-radius: 12px; font-size: 14px !important; font-weight: 400 !important; line-height: 1.5 !important; color: var(--docent-soft); }
+  & #panels transcript-segment-view-model .ytAttributedStringHost { font-size: 14px !important; font-weight: 400 !important; }
   & #panels .ytwTranscriptSegmentViewModelTimestamp { flex: none; min-width: 34px; padding: 0 !important; }
-  & #panels :is(.ytwTranscriptSegmentViewModelTimestamp, .segment-timestamp) { background: none !important; color: var(--docent-muted) !important; font: 500 11px/20px ui-monospace, Menlo, monospace !important; }
+  & #panels :is(.ytwTranscriptSegmentViewModelTimestamp, .segment-timestamp) { background: none !important; color: var(--docent-muted) !important; font: 400 13px/1.5 Roboto, Arial, sans-serif !important; font-variant-numeric: tabular-nums !important; }
   & #panels .ytwTranscriptSegmentViewModelTimestampA11yLabel { position: absolute !important; }
-  & #panels :is(.ytwTranscriptSegmentViewModelHostActive, ytd-transcript-segment-renderer.active) { background: var(--docent-fill) !important; border-radius: 8px; color: #fff; }
+  & #panels :is(.ytwTranscriptSegmentViewModelHostActive, ytd-transcript-segment-renderer.active) { background: var(--docent-on) !important; border-radius: 12px; color: #fff; }
   & #panels .ytwTimelineChapterViewModelTitle { font-size: 12px !important; font-weight: 500 !important; color: var(--docent-muted) !important; margin: 12px 8px 4px !important; }
 
   /* The older transcript layout, which YouTube still serves for some videos */
-  & #panels ytd-transcript-segment-renderer .segment-text { font-size: 13px !important; color: #c9c9ce !important; }
+  & #panels ytd-transcript-segment-renderer .segment-text { font-size: 14px !important; color: var(--docent-soft) !important; }
   & #panels ytd-transcript-segment-renderer.active .segment-text { color: #fff !important; }
 
   /* Player: rounded corners, fewer buttons, and the big play button whenever the video is paused */
   & ytd-player#ytd-player, & #ytd-player #container { border-radius: 16px !important; }
-  & .ytp-size-button { display: none !important; }
   & .ytp-next-button { display: block !important; }
   & .html5-video-player.paused-mode:not(.ad-showing) .ytp-cued-thumbnail-overlay { display: block !important; background: none !important; }
   & .html5-video-player.paused-mode .ytp-cued-thumbnail-overlay-image { display: none !important; }
-  /* A quiet bar on the watch page: YouTube's own bottom gradient shows, and the pill behind each group goes.
-     The right group reads autoplay, speed, resolution, captions, picture-in-picture, settings, then fullscreen.
-     Docent adds speed, resolution and picture-in-picture and redraws the icons of YouTube's other buttons. */
+  /* The watch page's controls sit on one dark bar near the bottom of the picture. YouTube's progress bar keeps its
+     place above the buttons, since the player measures it to seek and to show previews. The right group reads
+     captions, speed, resolution, picture-in-picture, settings, theater, then fullscreen. Docent adds speed,
+     resolution and picture-in-picture, redraws the icons of YouTube's other buttons, and moves autoplay to Up next. */
   &[data-docent-watch] #movie_player {
-    &:not(.ytp-hide-controls) .ytp-gradient-bottom { display: block; }
-    & .ytp-chrome-controls :is(.ytp-play-button, .ytp-next-button, .ytp-volume-area, .ytp-time-wrapper, .ytp-chapter-title, .ytp-right-controls) { background: none; backdrop-filter: none; }
+    & .ytp-gradient-bottom, & .ytp-chapter-container, & .ytp-right-controls .ytp-button:has(.ytp-autonav-toggle-button) { display: none !important; }
+    & .ytp-chrome-bottom { bottom: 12px !important; }
+    & .ytp-chrome-bottom::before { content: ''; position: absolute; z-index: -1; inset: -14px -8px -6px; border-radius: 16px; background: rgba(12, 12, 14, .88); }
+    & :is(.ytp-play-progress, .ytp-scrubber-button, .ytp-swatch-background-color) { background: var(--docent-accent) !important; }
+    & .ytp-chrome-controls :is(.ytp-play-button, .ytp-next-button, .ytp-volume-area, .ytp-time-wrapper, .ytp-right-controls) { background: none; backdrop-filter: none; }
     /* YouTube's picture-in-picture button comes after fullscreen. Docent's own takes its place. */
     & .ytp-pip-button { display: none !important; }
     & .ytp-right-controls .ytp-button::before { border-radius: 8px; }
-    & .ytp-right-controls :is(.ytp-button:focus-visible, .docent-picker:has(:focus-visible)) { outline: 2px solid var(--docent-ring); outline-offset: -2px; border-radius: 8px; }
-    & :is(.ytp-subtitles-button, .ytp-settings-button, .ytp-fullscreen-button) svg {
-      background: currentColor; mask: var(--docent-glyph) center / var(--docent-glyph-size, 24px) no-repeat;
+    & .ytp-right-controls :is(.ytp-button:focus-visible, .docent-picker:has(:focus-visible)) { outline: 2px solid var(--docent-text); outline-offset: -2px; border-radius: 8px; }
+    & :is(.ytp-subtitles-button, .ytp-settings-button, .ytp-size-button, .ytp-fullscreen-button) svg {
+      background: currentColor; mask: var(--docent-glyph) center / 24px no-repeat;
       & > * { display: none; }
     }
-    & .ytp-subtitles-button { --docent-glyph: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 15' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'><rect x='.8' y='.8' width='19.4' height='13.4' rx='2.2'/><path d='M8.6 5.1A2.25 3.45 0 1 0 8.6 9.9M15.6 5.1A2.25 3.45 0 1 0 15.6 9.9' stroke-width='1.7'/></svg>"); --docent-glyph-size: 26px 19px; }
+    & .ytp-subtitles-button { --docent-glyph: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='5' width='18' height='14' rx='3'/><path d='M10.5 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3'/></svg>"); }
     /* YouTube dims captions this way when a video has none. */
     & .ytp-subtitles-button svg[fill-opacity] { opacity: .3; }
-    & .ytp-subtitles-button[aria-pressed=true]::after { content: ''; display: block; position: absolute; left: 50%; bottom: 6px; width: 20px; height: 2px; border-radius: 2px; transform: translateX(-50%); background: #f03; }
-    & .ytp-settings-button { --docent-glyph: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'><path d='m9 3-.5 2.5-2 1.2L4 6l-2 3.5L4 11v2l-2 1.5L4 18l2.5-.7 2 1.2L9 21h6l.5-2.5 2-1.2 2.5.7 2-3.5-2-1.5v-2l2-1.5L20 6l-2.5.7-2-1.2L15 3Z' transform='translate(1.8 1.8) scale(.85)'/><circle cx='12' cy='12' r='3'/></svg>"); }
+    & .ytp-subtitles-button[aria-pressed=true] { color: var(--docent-bg) !important; &::before { content: ''; position: absolute; inset: 4px; width: auto; height: auto; border-radius: 12px; background: var(--docent-text) !important; opacity: 1; } &::after { display: none; } & svg { position: relative; } }
+    & .ytp-settings-button { --docent-glyph: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 7h9M17 7h3M4 17h3M11 17h9'/><circle cx='15' cy='7' r='2'/><circle cx='9' cy='17' r='2'/></svg>"); }
     /* The resolution picker already says what the HD badge on settings would. */
     & .ytp-settings-button::after { display: none; }
-    & .ytp-fullscreen-button { --docent-glyph: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M8 4H4v4M16 4h4v4M20 16v4h-4M8 20H4v-4'/></svg>"); }
+    & .ytp-size-button { --docent-glyph: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='7' width='18' height='10' rx='2.5'/></svg>"); }
+    & .ytp-fullscreen-button { --docent-glyph: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 9V4h5M20 15v5h-5M20 9V4h-5M4 15v5h5'/></svg>"); }
     &.ytp-fullscreen .ytp-fullscreen-button { --docent-glyph: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M4 8h4V4M16 4v4h4M20 16h-4v4M8 20v-4H4'/></svg>"); }
     /* Speed and resolution are text, sized like YouTube's time display. Their control covers them. */
     & .docent-picker { position: relative; flex: none; display: flex; align-items: center; height: 40px; margin: auto 0; padding: 0 12px; border-radius: 8px; color: #fff; font-size: 14px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -196,30 +263,48 @@ html[data-docent] {
     & .docent-picker [hidden] { display: none; }
   }
 
+  & ytd-watch-flexy[theater] .ytp-size-button { --docent-glyph: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='7' width='18' height='10' rx='2.5' fill='black'/></svg>") !important; }
+
+  /* Theater: the picture fills the window under a see-through header, which leaves with the player's controls. */
+  &[data-docent-watch]:has(ytd-watch-flexy[theater]:not([hidden], [fullscreen])) {
+    & ytd-page-manager#page-manager { margin-top: 0 !important; }
+    & ytd-masthead { background: rgba(12, 12, 14, .88) !important; transition: opacity .25s; }
+    &:has(#movie_player.ytp-autohide) ytd-masthead:not(:hover, :focus-within) { opacity: 0; }
+    & ytd-watch-flexy :is(#full-bleed-container, #player-theater-container) { height: 56.25vw !important; min-height: 0 !important; max-height: 100vh !important; background: #000; }
+    & ytd-player#ytd-player, & #ytd-player #container { border-radius: 0 !important; }
+    & ytd-watch-flexy #columns { box-sizing: border-box; width: min(100% - 48px, 1400px) !important; max-width: none !important; margin: 0 auto !important; padding-top: 14px; }
+    & ytd-watch-flexy #secondary { position: static !important; height: 560px !important; }
+  }
+
   /* Buttons under the video. YouTube's menu code re-measures this row on resize and moves Save and
      Download into the overflow menu when the row wraps or loses room, so Docent only hides buttons here. */
   & ytd-watch-metadata #sponsor-button { display: none !important; }
   & ytd-watch-metadata #actions yt-button-view-model:has(button[aria-label=Clip], button[aria-label=Thanks]) { display: none !important; }
   & ytd-watch-metadata [data-docent-chat-entry],
   & ytd-watch-metadata #teaser-carousel:has([data-docent-chat-entry]):not(:has(yt-carousel-item-view-model:not([data-docent-chat-entry]))) { display: none !important; }
-  /* Dislike stays hidden unless settings show it (data-docent-dislike). A lone Like becomes a full pill and drops
+  /* Dislike stays hidden unless settings show it (data-docent-dislike). A lone Like becomes a full button and drops
      the Like/Dislike divider, which YouTube draws on the Like button. */
   &:not([data-docent-dislike]) ytd-watch-metadata {
     & dislike-button-view-model { display: none !important; }
-    & like-button-view-model button { border-radius: 999px !important; &::after { display: none !important; } }
+    & like-button-view-model button { border-radius: 12px !important; &::after { display: none !important; } }
   }
-  & ytd-watch-metadata like-button-view-model button[aria-pressed=true] { color: #3ea6ff !important; background: rgba(62, 166, 255, .14) !important; }
+  & ytd-watch-metadata like-button-view-model button[aria-pressed=true] { color: var(--docent-bg) !important; background: var(--docent-text) !important; }
+
+  & ytd-watch-metadata #actions button { height: 44px !important; background: var(--docent-field); color: var(--docent-text); font-weight: 500; }
+  & ytd-watch-metadata #actions :is(yt-button-view-model, yt-button-shape) button { border-radius: 12px !important; }
+  & ytd-watch-metadata #actions button:hover { background: var(--docent-on); }
+  /* The button of a channel you follow is plain text. */
+  & ytd-watch-metadata #owner #notification-preference-button button { background: transparent !important; color: var(--docent-soft) !important; }
 
   /* Title and description */
-  & ytd-watch-metadata #title h1 { font-size: 20px !important; }
-  & ytd-watch-metadata #description { background: var(--docent-card) !important; border: 1px solid var(--docent-line); border-radius: 14px !important; }
+  & ytd-watch-metadata #title h1 { color: var(--docent-text) !important; font-size: 22px !important; font-weight: 600 !important; line-height: 1.3 !important; }
+  & ytd-watch-metadata #description { background: var(--docent-card) !important; border: 0 !important; border-radius: 12px !important; }
 
-  /* Native fullscreen must not retain the rail's inset, fixed header controls or rounded corners.
+  /* Native fullscreen must not retain the header, the column or rounded corners.
      YouTube also uses [fullscreen] during the transition into and out of browser fullscreen. */
   &:has(:fullscreen, ytd-watch-flexy[fullscreen]) {
-    & ytd-app { --app-drawer-width: 0px; --ytd-mini-guide-width: 0px; --ytd-persistent-guide-width: 0px; }
     & ytd-watch-flexy { --ytd-watch-flexy-sidebar-width: 0px !important; --ytd-watch-flexy-sidebar-min-width: 0px !important; }
-    & :is(#docent-logo, #docent-rail, #docent-nav, #docent-reload, #docent-panels, ytd-masthead),
+    & ytd-masthead,
     & ytd-watch-flexy :is(#secondary, #below, #panels, #chat-container) { display: none !important; }
     & ytd-page-manager#page-manager { margin: 0 !important; }
     & ytd-player#ytd-player, & #ytd-player #container, & #movie_player { border-radius: 0 !important; }

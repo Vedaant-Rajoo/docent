@@ -11,7 +11,7 @@ const node = () => ({ dataset: {}, children: [], append(...children) {
     this.children.push(Object.assign(child, { parentNode: this, previousSibling: this.children.at(-1) }));
   }
 } });
-const { subscriptions } = vm.runInNewContext(`${fs.readFileSync(`${__dirname}/docent.js`, 'utf8')}\n({ subscriptions })`, {
+const { subscriptions, unfinished } = vm.runInNewContext(`${fs.readFileSync(`${__dirname}/docent.js`, 'utf8')}\n({ subscriptions, unfinished })`, {
   document: { createElement: node, addEventListener() {} },
   addEventListener() {},
   MutationObserver: class { observe() {} },
@@ -37,10 +37,30 @@ const guide = { items: [
 // deepStrictEqual rejects the vm realm's Array prototype, so Array.from copies the result into this realm.
 const links = Array.from(subscriptions(guide), link => [link.title, link.href, link.className, link.children[0].src]);
 assert.deepStrictEqual(links, [
-  ['A', '/channel/UCa', 'docent-icon docent-new', 'https://yt3.ggpht.com/UCa'],
-  ['B', '/channel/UCb', 'docent-icon', 'https://yt3.ggpht.com/UCb'],
+  ['A', '/channel/UCa/videos', 'docent-channel docent-new', 'https://yt3.ggpht.com/UCa'],
+  ['B', '/channel/UCb/videos', 'docent-channel', 'https://yt3.ggpht.com/UCb'],
 ]);
 assert.strictEqual(subscriptions(null).length, 0);
+
+// Keep watching reads both of the history page's renderers and skips finished, unstarted, live and repeated videos.
+const oldVideo = (videoId, length, percentDurationWatched) => ({ videoRenderer: {
+  videoId, title: { runs: [{ text: `Old ${videoId}` }] }, lengthText: length && { simpleText: length },
+  thumbnailOverlays: [{ thumbnailOverlayTimeStatusRenderer: {} }, percentDurationWatched && { thumbnailOverlayResumePlaybackRenderer: { percentDurationWatched } }],
+} });
+const newVideo = (contentId, text, startPercent, contentType = 'LOCKUP_CONTENT_TYPE_VIDEO') => ({ lockupViewModel: {
+  contentId, contentType, metadata: { lockupMetadataViewModel: { title: { content: `New ${contentId}` } } },
+  contentImage: { thumbnailViewModel: { overlays: [{ thumbnailBottomOverlayViewModel: {
+    badges: [{ thumbnailBadgeViewModel: { text } }], progressBar: { thumbnailOverlayProgressBarViewModel: { startPercent } },
+  } }] } },
+} });
+const resume = (...contents) => JSON.parse(JSON.stringify(unfinished({ contents: [{ itemSectionRenderer: { contents } }] })));
+assert.deepStrictEqual(resume(oldVideo('a', '26:30', 28), newVideo('b', '3:00:00', 50), oldVideo('a', '26:30', 28)), [
+  { id: 'a', title: 'Old a', percent: 28, left: '19 min left', start: 445 },
+  { id: 'b', title: 'New b', percent: 50, left: '1 hr 30 min left', start: 5400 },
+]);
+assert.deepStrictEqual(resume(oldVideo('done', '10:00', 100), oldVideo('new', '10:00'), oldVideo('live', undefined, 40), newVideo('live', 'LIVE', 40), newVideo('list', '10:00', 40, 'LOCKUP_CONTENT_TYPE_PLAYLIST')), []);
+assert.strictEqual(resume(...['a', 'b', 'c', 'd'].map(id => oldVideo(id, '10:00', 50))).length, 3);
+assert.strictEqual(unfinished(null).length, 0);
 
 const signal = () => {
   const listeners = [];
@@ -104,21 +124,28 @@ async function check() {
   assert.deepStrictEqual(received.at(-1), { enabled: true, autoScroll: false, showDislike: false, cyclePlayerOptions: false });
   document.dispatchEvent(new Event('docent-open-settings'));
   assert.strictEqual(optionsOpened, 1);
+  document.dispatchEvent(new Event('docent-disable'));
+  await setImmediate();
+  assert.strictEqual(received.at(-1).enabled, false, 'the account menu turns Docent off everywhere');
+  await local.set({ enabled: true });
+  await setImmediate();
 
   const attributes = new Set(['dark', 'data-docent', 'data-docent-watch']);
   let removed = 0;
   let resized = 0;
   const page = new EventTarget();
   page.documentElement = {
-    dataset: { docentPanel: 'transcript' }, hasAttribute: key => attributes.has(key),
+    dataset: { docentPanel: 'native' }, hasAttribute: key => attributes.has(key),
     toggleAttribute: (key, on) => on ? attributes.add(key) : attributes.delete(key),
   };
   page.querySelectorAll = selector => selector === '[data-docent-node]' ? [{ remove() { removed++; } }] : [];
-  const observers = [], frames = [];
+  const observers = [], frames = [], fetched = [];
+  let historyPage = '';
   const main = vm.createContext({
     document: page, Event, URLSearchParams, location: { pathname: '/watch' }, clearTimeout,
     Option: class { constructor(text, value) { this.textContent = text; this.value = String(value); } get text() { return this.textContent; } },
-    addEventListener() {}, dispatchEvent() { resized++; },
+    addEventListener() {}, dispatchEvent() { resized++; }, navigator: { platform: 'MacIntel' },
+    fetch: async url => { fetched.push(url); return { text: async () => historyPage }; },
     requestAnimationFrame: callback => frames.push(callback),
     getComputedStyle: () => ({ overflowY: 'auto' }),
     MutationObserver: class { constructor(callback) { this.callback = (records = []) => callback(records); observers.push(this); } observe() { this.connected = true; } disconnect() { this.connected = false; } },
@@ -150,6 +177,10 @@ async function check() {
     element.tagName = tag.toUpperCase();
     element.hidden = false;
     element.setAttribute = () => {};
+    element.style = {};
+    element.contains = other => element === other || element.children.some(child => child.contains?.(other));
+    element.prepend = child => place(element, child, 0);
+    element.replaceChildren = (...children) => { element.children = []; element.append(...children); };
     element.isConnected = true;
     element.checkVisibility = () => element.isConnected;
     element.focus = () => { page.activeElement = element; };
@@ -174,32 +205,88 @@ async function check() {
   };
   page.createElementNS = (_, tag) => page.createElement(tag);
   page.body = node();
-  page.querySelector = selector => selector === 'ytd-masthead' ? {} : null;
+  const masthead = node(), pageManager = { children: [], prepend: child => place(pageManager, child, 0) };
+  const shellNode = selector => ({ 'ytd-masthead': masthead, 'ytd-page-manager': pageManager })[selector]
+    ?? (selector.startsWith('#docent-') ? created.find(element => element.id === selector.slice(1)) : null);
+  page.querySelector = selector => shellNode(selector) ?? null;
   page.querySelectorAll = selector => selector === '[data-docent-node]' ? created.filter(element => 'docentNode' in element.dataset) : [];
-  main.location.pathname = '/';
+  const byId = id => created.find(element => element.id === id);
+  const navigate = (pathname, search = '') => {
+    Object.assign(main.location, { pathname, search });
+    page.dispatchEvent(new Event('yt-navigate-finish'));
+  };
+  const tabStates = id => byId(id).children.map(tab => [tab.textContent, tab.href, tab.ariaCurrent]);
+  Object.assign(main.location, { pathname: '/', search: '' });
+  historyPage = `<script>var ytInitialData = ${JSON.stringify({ contents: [oldVideo('resume', '10:00', 50)] })};</script>`;
   const setPage = (enabled, cyclePlayerOptions = false) => page.dispatchEvent(new CustomEvent('docent-settings', { detail: { enabled, autoScroll: true, cyclePlayerOptions } }));
   setPage(true);
   assert.strictEqual(attributes.has('data-docent'), true);
   assert.strictEqual(attributes.has('data-docent-watch'), false);
-  assert.strictEqual(attributes.has('data-docent-home'), true);
-  assert.strictEqual(created.filter(element => element.id === 'docent-rail').length, 1);
-  assert.strictEqual(created.some(element => element.id === 'docent-recommended'), false, 'recommendations belong to watch pages');
-  // Docent's logo goes through YouTube's own logo, so Home opens without a page reload.
-  let logoClicks = 0;
-  page.querySelector = selector => selector === 'ytd-masthead' ? {} : selector === 'ytd-topbar-logo-renderer a' ? { click: () => logoClicks++ } : null;
-  const docentLogo = created.find(element => element.id === 'docent-logo');
+  assert.deepStrictEqual(tabStates('docent-nav'), [['Home', '/', 'page'], ['Following', '/feed/subscriptions', null], ['Library', '/feed/history', null]]);
+  assert.strictEqual(byId('docent-tabs'), undefined, 'the video tabs belong to watch pages');
+  assert.strictEqual(byId('docent-top').hidden, true, 'Keep watching waits for the history');
+  await setImmediate();
+  assert.strictEqual(byId('docent-top').hidden, false);
+  assert.deepStrictEqual(byId('docent-keep').children.map(card => card.href), ['/watch?v=resume&t=300s']);
+  page.dispatchEvent(new Event('yt-navigate-finish'));
+  assert.deepStrictEqual(fetched, ['/feed/history'], 'the history is read once until a video opens');
+
+  // Docent's tabs go through YouTube's own links, so pages open without a reload.
+  let nativeClicks = 0;
+  const native = { 'ytd-topbar-logo-renderer a': true };
+  page.querySelector = selector => native[selector] ? { click: () => nativeClicks++ } : shellNode(selector) ?? null;
   let prevented = false;
-  docentLogo.onclick({ preventDefault: () => { prevented = true; } });
-  assert.strictEqual(logoClicks, 1);
+  byId('docent-logo').onclick({ preventDefault: () => { prevented = true; } });
+  assert.strictEqual(nativeClicks, 1);
   assert.strictEqual(prevented, true, 'an in-app navigation replaces the page load');
-  docentLogo.onclick({ metaKey: true, preventDefault: () => assert.fail('a modified click keeps the link') });
-  assert.strictEqual(logoClicks, 1);
+  byId('docent-logo').onclick({ metaKey: true, preventDefault: () => assert.fail('a modified click keeps the link') });
+  const following = byId('docent-nav').children[1];
+  following.onclick({ preventDefault: () => assert.fail('without YouTube\'s link, the tab loads the page') });
+  assert.strictEqual(nativeClicks, 1);
+  native[':is(ytd-guide-renderer, ytd-mini-guide-renderer) a[href="/feed/subscriptions"]'] = true;
+  following.onclick({ preventDefault() {} });
+  assert.strictEqual(nativeClicks, 2);
+
+  // The account menu opens from its button, and closes from outside or after a choice.
+  const account = byId('docent-account'), menuPanel = byId('docent-menu');
+  const press = inside => {
+    const event = new Event('pointerdown');
+    Object.defineProperty(event, 'target', { value: { closest: () => inside ? {} : null } });
+    page.dispatchEvent(event);
+  };
+  assert.strictEqual(menuPanel.hidden, true);
+  account.onclick();
+  assert.deepStrictEqual([menuPanel.hidden, account.ariaExpanded], [false, 'true']);
+  press(true);
+  assert.strictEqual(menuPanel.hidden, false);
+  press(false);
+  assert.deepStrictEqual([menuPanel.hidden, account.ariaExpanded], [true, 'false']);
+  account.onclick();
+  const asked = [];
+  for (const type of ['docent-open-settings', 'docent-disable']) page.addEventListener(type, () => asked.push(type));
+  menuPanel.children.find(entry => entry.textContent === 'Docent settings').onclick();
+  assert.strictEqual(menuPanel.hidden, true, 'choosing an entry closes the menu');
+  menuPanel.children.find(entry => entry.textContent === 'Show the original YouTube').onclick();
+  assert.deepStrictEqual(asked, ['docent-open-settings', 'docent-disable']);
+
+  navigate('/feed/subscriptions');
+  assert.strictEqual(tabStates('docent-nav')[1][2], 'page');
+  assert.ok(byId('docent-subscriptions'), 'channels sit above Following');
+  navigate('/playlist', '?list=WL&si=x');
+  assert.strictEqual(tabStates('docent-nav')[2][2], 'page', 'Watch later belongs to Library');
+  assert.deepStrictEqual(tabStates('docent-library').map(([label,, current]) => [label, current]), [['History', null], ['Watch later', 'page'], ['Playlists', null], ['Liked', null]]);
+  navigate('/playlist', '?list=PLother');
+  assert.strictEqual(byId('docent-library'), undefined, 'other playlists are not the library');
+  main.ytcfg = { get: () => false };
+  navigate('/');
+  assert.strictEqual(byId('docent-top'), undefined, 'signed out, there is no history to resume');
+  assert.deepStrictEqual(byId('docent-menu').children.map(entry => entry.textContent), ['Sign in', 'Docent settings', 'Show the original YouTube']);
+  delete main.ytcfg;
   setPage(false);
   assert.strictEqual(created.filter(element => 'docentNode' in element.dataset).length, 0);
-  assert.strictEqual(attributes.has('data-docent-home'), false);
 
   // Native actions own the shared column, including panels Docent has never heard of.
-  const panels = { children: [], querySelectorAll: () => panels.children.filter(panel => panel.hasAttribute('data-docent-native')) };
+  const panels = { children: [], before: element => { panels.previousSibling = element; }, querySelectorAll: () => panels.children.filter(panel => panel.hasAttribute('data-docent-native')) };
   const makePanel = id => {
     const attributes = new Map([['target-id', id], ['visibility', 'ENGAGEMENT_PANEL_VISIBILITY_HIDDEN']]);
     const panel = {
@@ -219,7 +306,7 @@ async function check() {
   const ads = makePanel('engagement-panel-ads');
   ads.setAttribute('visibility', 'ENGAGEMENT_PANEL_VISIBILITY_EXPANDED');
   const watch = new EventTarget();
-  let videoId = 'native-panel-test', dataVideoId, chatInfo, chat, playlist, theater = false, menuClosed = 0, chatCollapsed = true, chatRequests = 0;
+  let videoId = 'native-panel-test', dataVideoId, chatInfo, chat, playlist, chatCollapsed = true, chatRequests = 0;
   const cards = ['WATCH_UI_TEASER_TYPE_LIVE_CHAT', 'WATCH_UI_TEASER_TYPE_CHAPTERS'].map(teaserType => {
     const attributes = new Set();
     return {
@@ -237,27 +324,16 @@ async function check() {
     contains: element => element === chatFocus,
     querySelector: () => chat ? chatFocus : null,
   };
-  const menu = {};
   const trigger = {
     checkVisibility: () => true, focus: () => { page.activeElement = trigger; },
-    closest: selector => selector === 'ytd-menu-renderer' ? menu
-      : selector === 'yt-button-shape, yt-icon-button' ? { parentElement: menu }
-      : selector === '#secondary' ? null : trigger,
-  };
-  const items = {
-    children: [], append: (...nodes) => items.children.push(...nodes),
-    querySelector: selector => items.children.find(item => '#' + item.id === selector),
+    closest: selector => selector === '#secondary' ? null : trigger,
   };
   const related = {
     children: [], prepend: child => related.children.unshift(child),
-    contains: element => related.children.some(header => header.children.includes(element)),
-    querySelector: selector => selector === '#docent-related-header' ? related.children[0]
-      : selector === 'h2, button, iframe' ? related.children[0]?.children[0] : null,
+    contains: element => related.children.some(child => child.contains(element)),
   };
-  const popup = {
-    closest: selector => selector === 'ytd-menu-popup-renderer' ? popup : { close: () => { menuClosed++; } },
-    querySelector: selector => selector === '#items' ? items : null,
-  };
+  const autonav = { on: true, getAttribute: () => String(autonav.on), click: () => { autonav.on = !autonav.on; } };
+  let transcriptOpener = null, chapterTitle = null, pageComments = null;
   // YouTube's player: the right-hand controls Docent joins and the API its pickers read.
   const makePlayer = () => {
     const controls = { children: ['ytp-autonav-toggle', 'ytp-subtitles-button', 'ytp-settings-button'].map(className => ({ className })) };
@@ -280,18 +356,21 @@ async function check() {
   };
   let player = makePlayer();
   const bar = () => player.controls.children.map(child => child.children?.[1]?.id ?? child.className);
-  const fullBar = ['ytp-autonav-toggle', 'docent-speed', 'docent-quality', 'ytp-subtitles-button', 'ytp-button docent-pip', 'ytp-settings-button'];
+  const fullBar = ['ytp-autonav-toggle', 'ytp-subtitles-button', 'docent-speed', 'docent-quality', 'ytp-button docent-pip', 'ytp-settings-button'];
   page.pictureInPictureEnabled = true;
   watch.getAttribute = key => key === 'video-id' ? videoId : null;
-  watch.hasAttribute = key => key === 'theater' && theater;
-  watch.contains = element => element === trigger;
+  watch.hasAttribute = () => false;
+  watch.contains = element => element === trigger || Boolean(byId('docent-tabs')?.contains(element));
   watch.querySelector = selector => {
     if (selector === '#panels') return panels;
-    if (selector === '#secondary') return { contains: element => related.children.some(header => header.children.includes(element)) };
     if (selector === '#chat-container') return chatInfo ? chatContainer : null;
     if (selector === '#chat-container ytd-live-chat-frame') return chat;
     if (selector === '#playlist:not([hidden])') return playlist;
-    if (selector === 'ytd-watch-metadata #actions ytd-menu-renderer') return menu;
+    if (selector.startsWith('#panels > [target-id=')) return panels.children.find(panel => panel.isConnected && selector.includes(`"${panel.getAttribute('target-id')}"`)) ?? null;
+    if (selector === '.ytp-autonav-toggle-button') return autonav;
+    if (selector === 'ytd-video-description-transcript-section-renderer button') return transcriptOpener;
+    if (selector.includes('ytp-chapter-title')) return chapterTitle;
+    if (selector === 'ytd-comments#comments:not([hidden])') return pageComments;
     if (selector === '#related') return related;
     return null;
   };
@@ -299,13 +378,11 @@ async function check() {
     : selector === '[data-docent-chat-entry]' ? cards.filter(card => card.hasAttribute('data-docent-chat-entry'))
     : panels.children.filter(panel => panel.getAttribute('visibility') === 'ENGAGEMENT_PANEL_VISIBILITY_EXPANDED');
   page.querySelector = selector => {
-    if (selector === 'ytd-masthead') return {};
     if (selector === 'ytd-watch-flexy') return watch;
     if (selector === '#panels > [data-docent-native]') return panels.querySelectorAll()[0] ?? null;
-    if (selector === '.ytp-size-button') return { click: () => { theater = !theater; } };
+    if (selector === '.ytp-size-button') assert.fail('theater is the viewer\'s choice');
     if (selector === '#movie_player') return player;
-    if (selector.startsWith('#docent-')) return created.find(element => element.id === selector.slice(1)) ?? null;
-    return null;
+    return shellNode(selector) ?? null;
   };
   page.querySelectorAll = selector => selector === '[data-docent-node]' ? created.filter(element => 'docentNode' in element.dataset) : [];
   main.location.pathname = '/watch';
@@ -326,29 +403,30 @@ async function check() {
     chatRequests++;
     if (chat) notifyChat(collapsed);
   };
-  const openMenu = () => {
-    const event = new Event('click');
-    Object.defineProperty(event, 'target', { value: trigger });
-    page.dispatchEvent(event);
-    page.dispatchEvent(new CustomEvent('yt-popup-opened', { detail: popup }));
-  };
   page.activeElement = trigger;
   setPage(true);
   const panelObserver = observers.at(-1);
-  const recommended = created.find(element => element.id === 'docent-recommended');
-  const chatButton = created.find(element => element.id === 'docent-chat');
-  assert.strictEqual(chatButton.hidden, true, 'ordinary videos have no chat glyph');
-  assert.strictEqual(chatButton.ariaPressed, 'false');
-  assert.strictEqual(recommended.ariaLabel, 'Recommended videos');
-  assert.strictEqual(recommended.ariaControls, 'related');
-  assert.strictEqual(recommended.ariaPressed, 'false');
-  assert.strictEqual(created.filter(element => element.id === 'docent-recommended').length, 1);
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'none', 'ordinary videos start without a column, ignoring ads');
-  assert.strictEqual(created.find(element => element.id === 'docent-panels').children.length, 2, 'only chat and recommendations belong in the panel bar');
+  const tab = name => byId(`docent-tab-${name}`);
+  const pressed = () => byId('docent-tabs').children.filter(button => button.ariaPressed === 'true').map(button => button.textContent);
+  const visible = () => byId('docent-tabs').children.filter(button => !button.hidden).map(button => button.textContent);
+  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related', 'videos open on Up next, ignoring ads');
+  assert.deepStrictEqual(visible(), ['Up next', 'Chapters', 'Transcript', 'Comments'], 'chat and playlist tabs wait until the video has them');
+  assert.deepStrictEqual(pressed(), ['Up next']);
+  assert.strictEqual(panels.previousSibling, byId('docent-tabs'), 'the tabs lead the column');
+
+  // The autoplay switch drives YouTube's own.
+  const autoplay = byId('docent-autoplay').children[1];
+  assert.strictEqual(related.children[0], byId('docent-autoplay'));
+  assert.strictEqual(autoplay.ariaChecked, 'true');
+  autoplay.onclick();
+  assert.deepStrictEqual([autonav.on, autoplay.ariaChecked], [false, 'false']);
+  autonav.on = true;
+  panelObserver.callback();
+  assert.strictEqual(autoplay.ariaChecked, 'true', 'a change made by YouTube shows too');
 
   // The player bar: speed and resolution pickers show what the player offers and plays, follow changes
   // made elsewhere, and set the player through its API.
-  assert.deepStrictEqual(bar(), fullBar, 'speed and resolution precede captions; picture-in-picture precedes settings');
+  assert.deepStrictEqual(bar(), fullBar, 'captions, then speed, resolution and picture-in-picture, precede settings');
   const speed = created.find(element => element.id === 'docent-speed');
   const quality = created.find(element => element.id === 'docent-quality');
   const shown = select => [select.previousSibling.textContent, select.value, select.parentNode.title];
@@ -471,10 +549,12 @@ async function check() {
   player.playing = 'hd1080';
   page.activeElement = trigger;
   notify(ads);
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'none', 'passive ad panels must not open the column');
+  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related', 'passive ad panels must not replace Up next');
   notify(chapters);
   assert.deepStrictEqual(panels.querySelectorAll(), [chapters]);
+  assert.deepStrictEqual(pressed(), ['Chapters']);
   notify(ask);
+  assert.deepStrictEqual(pressed(), [], 'panels without a tab press none');
   notify(transcript);
   assert.deepStrictEqual(panels.querySelectorAll(), [transcript], 'Ask and transcript cannot occupy the column together');
   notify(other);
@@ -486,7 +566,7 @@ async function check() {
   assert.deepStrictEqual(panels.querySelectorAll(), [other], 'malformed events cannot change ownership');
   page.activeElement = other;
   notify(other, 'ENGAGEMENT_PANEL_VISIBILITY_HIDDEN');
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'none', 'closing does not reopen an old panel');
+  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related', 'closing returns to Up next, not to an old panel');
   assert.strictEqual(page.activeElement, trigger, 'closing restores the native entry point focus');
 
   notify(chapters);
@@ -500,27 +580,47 @@ async function check() {
   assert.strictEqual(chapters.getAttribute('visibility'), 'ENGAGEMENT_PANEL_VISIBILITY_EXPANDED', 'exit restores through the native panel API');
   notify(chapters, 'ENGAGEMENT_PANEL_VISIBILITY_HIDDEN');
 
-  recommended.onclick();
+  // Tabs open YouTube's panels through its own controls, or the panel's API when there is none.
+  for (const panel of [chapters, comments, transcript]) panel.showPanel = () => notify(panel);
+  page.activeElement = tab('comments');
+  tab('comments').onclick();
+  assert.deepStrictEqual(panels.querySelectorAll(), [comments]);
+  assert.deepStrictEqual(pressed(), ['Comments']);
+  tab('related').onclick();
   assert.strictEqual(page.documentElement.dataset.docentPanel, 'related');
-  assert.strictEqual(recommended.ariaPressed, 'true');
   assert.strictEqual(panels.querySelectorAll().length, 0);
+  assert.deepStrictEqual(pressed(), ['Up next']);
+  assert.strictEqual(related.children.length, 1, 'Up next keeps one autoplay switch');
+  comments.showPanel = () => assert.fail('a panel YouTube still has expanded announces nothing');
+  tab('comments').onclick();
+  assert.deepStrictEqual(panels.querySelectorAll(), [comments], 'returning to a covered panel shows it again');
+  page.activeElement = comments;
+  notify(comments, 'ENGAGEMENT_PANEL_VISIBILITY_HIDDEN');
+  assert.strictEqual(page.activeElement, tab('comments'), 'closing a panel returns focus to its tab');
+  let openerClicks = 0;
+  transcriptOpener = { click: () => { openerClicks++; notify(transcript); } };
+  transcript.setAttribute('visibility', 'ENGAGEMENT_PANEL_VISIBILITY_HIDDEN');
+  tab('transcript').onclick();
+  assert.strictEqual(openerClicks, 1);
+  assert.deepStrictEqual(pressed(), ['Transcript']);
+  notify(transcript, 'ENGAGEMENT_PANEL_VISIBILITY_HIDDEN');
+  transcriptOpener = null;
+  for (const panel of [chapters, comments, transcript]) panel.isConnected = false;
   panelObserver.callback();
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related', 'native mutations preserve the chosen recommendations');
-  recommended.onclick();
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'none', 'the glyph toggles recommendations closed');
-  assert.strictEqual(recommended.ariaPressed, 'false');
-  assert.strictEqual(page.activeElement, recommended);
-  recommended.onclick();
-  notify(ask);
-  assert.strictEqual(recommended.ariaPressed, 'false', 'native panels clear the recommendations state');
-  assert.deepStrictEqual(panels.querySelectorAll(), [ask]);
-  recommended.onclick();
-  assert.strictEqual(panels.querySelectorAll().length, 0, 'recommendations replace the visible native panel');
-  assert.strictEqual(related.children.length, 1, 'reopening recommendations must not duplicate the header');
-  related.children[0].children[1].onclick();
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'none');
-  assert.strictEqual(recommended.ariaPressed, 'false');
-  assert.strictEqual(page.activeElement, recommended, 'closing recommendations restores the glyph focus');
+  assert.deepStrictEqual(visible(), ['Up next'], 'a video without chapters, a transcript or comments has no tabs for them');
+  let scrolledToComments = 0;
+  pageComments = { scrollIntoView: () => { scrolledToComments++; } };
+  chapterTitle = { textContent: '', click: () => notify(chapters) };
+  panelObserver.callback();
+  assert.deepStrictEqual(visible(), ['Up next', 'Comments']);
+  tab('comments').onclick();
+  assert.strictEqual(scrolledToComments, 1, 'without a comments panel, the tab goes to the comments under the video');
+  chapterTitle.textContent = 'Intro';
+  panelObserver.callback();
+  assert.deepStrictEqual(visible(), ['Up next', 'Chapters', 'Comments']);
+  pageComments = chapterTitle = null;
+  for (const panel of [chapters, comments, transcript]) panel.isConnected = true;
+  panelObserver.callback();
 
   // Autoscroll follows the selected native transcript, and settings changes preserve the panel.
   let scrolled = 0;
@@ -531,13 +631,13 @@ async function check() {
   notify(transcript);
   page.dispatchEvent(new Event('timeupdate'));
   assert.strictEqual(scrolled, 210);
-  const shell = created.find(element => element.id === 'docent-rail');
+  const shell = byId('docent-header');
   page.dispatchEvent(new CustomEvent('docent-settings', { detail: { enabled: true, autoScroll: false } }));
-  assert.strictEqual(created.find(element => element.id === 'docent-rail'), shell, 'autoscroll settings must not rebuild the view');
+  assert.strictEqual(byId('docent-header'), shell, 'autoscroll settings must not rebuild the view');
   const showDislike = value => page.dispatchEvent(new CustomEvent('docent-settings', { detail: { enabled: true, autoScroll: false, showDislike: value } }));
   showDislike(true);
   assert.strictEqual(attributes.has('data-docent-dislike'), true);
-  assert.strictEqual(created.find(element => element.id === 'docent-rail'), shell, 'showing Dislike must not rebuild the view');
+  assert.strictEqual(byId('docent-header'), shell, 'showing Dislike must not rebuild the view');
   showDislike('true');
   assert.strictEqual(attributes.has('data-docent-dislike'), false, 'only a real true shows Dislike');
   page.dispatchEvent(new Event('timeupdate'));
@@ -546,12 +646,12 @@ async function check() {
 
   chatInfo = {};
   panelObserver.callback();
-  assert.strictEqual(chatButton.hidden, false, 'watch data exposes chat before its iframe exists');
-  assert.strictEqual(chatButton.ariaLabel, 'Live chat');
+  assert.strictEqual(tab('chat').hidden, false, 'watch data exposes chat before its iframe exists');
+  assert.strictEqual(tab('chat').textContent, 'Live chat');
   assert.strictEqual(cards[0].hasAttribute('data-docent-chat-entry'), true);
   assert.strictEqual(cards[1].hasAttribute('data-docent-chat-entry'), false, 'other metadata entry points stay available');
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'none', 'availability cannot open a panel');
-  chatButton.onclick();
+  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related', 'availability cannot open a panel');
+  tab('chat').onclick();
   assert.strictEqual(page.documentElement.dataset.docentPanel, 'chat');
   assert.strictEqual(chatRequests, 1, 'a lazy chat is opened through YouTube');
   chat = { isConnected: true, hasAttribute: () => chatCollapsed };
@@ -559,36 +659,25 @@ async function check() {
   assert.strictEqual(page.documentElement.dataset.docentPanel, 'chat', 'initial lazy collapse cannot cancel the requested panel');
   panelObserver.callback();
   assert.strictEqual(chatCollapsed, false, 'a late chat iframe completes the pending open');
-  assert.strictEqual(chatButton.ariaPressed, 'true');
-  recommended.onclick();
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related');
-  assert.strictEqual(chatButton.ariaPressed, 'false');
+  assert.deepStrictEqual(pressed(), ['Live chat']);
+  tab('related').onclick();
   notifyChat(false);
   panelObserver.callback();
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related', 'background chat updates cannot replace recommendations');
-  recommended.onclick();
-  panelObserver.callback();
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'none', 'closing recommendations must not reopen chat');
-  assert.strictEqual(chatButton.ariaPressed, 'false');
-  chatButton.onclick();
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'chat');
-  chatButton.onclick();
-  panelObserver.callback();
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'none', 'chat glyph toggles closed without a fallback');
-  chatButton.onclick();
+  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related', 'background chat updates cannot replace Up next');
+  assert.deepStrictEqual(pressed(), ['Up next']);
+  tab('chat').onclick();
   notify(comments);
-  assert.strictEqual(chatButton.ariaPressed, 'false', 'native panels replace chat');
+  assert.deepStrictEqual(pressed(), ['Comments'], 'native panels replace chat');
   notify(comments, 'ENGAGEMENT_PANEL_VISIBILITY_HIDDEN');
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'none', 'native close does not reopen chat');
-  chatButton.onclick();
+  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related', 'native close does not reopen chat');
+  tab('chat').onclick();
   notifyChat(true);
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'none', 'native chat close clears the selection');
-  assert.strictEqual(page.activeElement, chatButton, 'native chat close restores its glyph focus');
+  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related', 'native chat close returns to Up next');
 
   chatInfo = { isReplay: true };
   panelObserver.callback();
-  assert.strictEqual(chatButton.ariaLabel, 'Live chat replay');
-  chatButton.onclick();
+  assert.strictEqual(tab('chat').textContent, 'Chat replay');
+  tab('chat').onclick();
   page.fullscreenElement = {};
   notifyChat(true);
   assert.strictEqual(page.documentElement.dataset.docentPanel, 'chat', 'fullscreen suspends chat');
@@ -596,71 +685,58 @@ async function check() {
   panelObserver.callback();
   frames.shift()();
   assert.strictEqual(chatCollapsed, false, 'fullscreen exit restores the selected chat through YouTube');
-  chatButton.onclick();
-  theater = true;
-  panelObserver.callback([{ attributeName: 'theater' }]);
-  panelObserver.callback();
-  assert.strictEqual(frames.length, 1, 'one click per theater change, after the callback');
-  frames.shift()();
-  assert.strictEqual(theater, false, 'Docent normalizes native theater mode even with no panel selected');
+  tab('related').onclick();
 
-  playlist = { querySelector: () => null };
+  playlist = { contains: () => false };
   panelObserver.callback();
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'none', 'late playlists cannot choose a panel');
-  openMenu();
-  openMenu();
-  assert.strictEqual(items.children.filter(item => item.id === 'docent-open-playlist').length, 1);
-  items.querySelector('#docent-open-playlist').onclick();
-  assert.strictEqual(menuClosed, 1, 'choosing an entry closes the menu');
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'playlist');
-  chatButton.onclick();
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'chat');
-  items.querySelector('#docent-open-playlist').onclick();
-  panelObserver.callback();
+  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related', 'late playlists cannot choose a panel');
+  assert.strictEqual(tab('playlist').hidden, false);
+  tab('playlist').onclick();
   assert.strictEqual(page.documentElement.dataset.docentPanel, 'playlist');
   playlist = undefined;
   panelObserver.callback();
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'none');
-  chatButton.onclick();
+  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related');
+  tab('chat').onclick();
   dataVideoId = 'old-video';
   panelObserver.callback();
-  assert.strictEqual(chatButton.hidden, true, 'stale video data cannot advertise chat');
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'none');
+  assert.strictEqual(tab('chat').hidden, true, 'stale video data cannot advertise chat');
+  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related');
   dataVideoId = undefined;
   chatInfo = undefined;
   panelObserver.callback();
-  assert.strictEqual(chatButton.hidden, true, 'a leftover iframe does not imply chat availability');
+  assert.strictEqual(tab('chat').hidden, true, 'a leftover iframe does not imply chat availability');
   assert.strictEqual(cards[0].hasAttribute('data-docent-chat-entry'), false);
   chat = undefined;
 
   notify(chapters);
   chapters.isConnected = false;
   panelObserver.callback();
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'none', 'removing a panel cannot leave an empty column');
+  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related', 'removing a panel cannot leave an empty column');
   chapters.isConnected = true;
   for (const panel of panels.children) panel.setAttribute('visibility', 'ENGAGEMENT_PANEL_VISIBILITY_HIDDEN');
   videoId = 'next-video';
   main.location.search = `?v=${videoId}`;
   page.dispatchEvent(new Event('yt-navigate-finish'));
   assert.strictEqual(panelObserver.connected, false);
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'none');
-  assert.strictEqual(created.find(element => element.id === 'docent-chat').hidden, true, 'navigation clears the previous chat capability');
+  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related');
+  assert.strictEqual(tab('chat').hidden, true, 'navigation clears the previous chat capability');
   assert.strictEqual(panels.querySelectorAll().length, 0);
   // yt-navigate-finish fires before the watch page shows the new video, so setup waits for it. Meanwhile
-  // no panel is selected, and that state must have no column, or the column flashes open on every load.
+  // no panel is selected, and that state must show Up next's column, or the player jumps on every load.
   const timers = [];
   main.setTimeout = (callback, _, ...args) => timers.push(() => callback(...args));
-  created.find(element => element.id === 'docent-recommended').onclick();
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related');
+  playlist = { contains: () => false };
+  tab('playlist').onclick();
   main.location.search = '?v=later-video';
   page.dispatchEvent(new Event('yt-navigate-finish'));
   assert.strictEqual(page.documentElement.dataset.docentPanel, undefined, 'the previous panel is dropped while the next video loads');
-  assert.match(fs.readFileSync(`${__dirname}/docent.css`, 'utf8'), /:not\(\[data-docent-panel\]\)[^{]*ytd-watch-flexy \{[^}]*--ytd-watch-flexy-sidebar-width: 0px/, 'no selected panel means no column');
+  assert.match(fs.readFileSync(`${__dirname}/docent.css`, 'utf8'), /\[data-docent-panel\]:not\(\[data-docent-panel=related\]\) ytd-watch-flexy #related/, 'no selected panel still shows Up next');
   videoId = 'later-video';
   const focusedBefore = page.activeElement;
   timers.shift()();
-  assert.strictEqual(page.documentElement.dataset.docentPanel, 'related', 'the next video reopens the column the viewer had open');
+  assert.strictEqual(page.documentElement.dataset.docentPanel, 'playlist', 'the next video in a playlist keeps the playlist open');
   assert.strictEqual(page.activeElement, focusedBefore, 'reopening on autoplay leaves focus alone');
+  playlist = undefined;
   assert.strictEqual(timers.length, 0);
   notify(chapters);
   chatInfo = {};
@@ -723,6 +799,6 @@ async function check() {
   await setImmediate();
   assert.strictEqual(inputs.enabled.checked, false);
   assert.strictEqual(inputs.preferences.disabled, true);
-  console.log('ok: subscriptions, toolbar toggle, settings and bridge, native panels, live/replay chat, panel toggles, player bar, navigation, disable cleanup');
+  console.log('ok: subscriptions, keep watching, header tabs, account menu, toolbar toggle, settings and bridge, video tabs, native panels, live/replay chat, player bar, navigation, disable cleanup');
 }
 check();

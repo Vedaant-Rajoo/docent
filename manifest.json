@@ -3,7 +3,7 @@
   "name": "Docent for YouTube",
   "version": "0.1.1",
   "minimum_chrome_version": "111",
-  "description": "A minimal YouTube layout with an icon rail and native panels that open when you need them.",
+  "description": "A minimal YouTube layout with three tabs on top and native panels in one column beside the video.",
   "icons": { "128": "icons/icon128.png" },
   "permissions": ["storage"],
   "background": { "service_worker": "background.js" },
