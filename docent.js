@@ -244,6 +244,19 @@ document.addEventListener('pointerdown', event => {
   if (!event.target.closest?.('#docent-more')) showTopics(false);
 }, true);
 
+// Notifications open in a popup outside the header, so this tells docent.css they are open.
+let notifications;
+document.addEventListener('iron-overlay-opened', ({ target }) => {
+  if (!document.documentElement.hasAttribute('data-docent') || !target.querySelector?.('ytd-multi-page-menu-renderer')) return;
+  notifications = target;
+  document.documentElement.toggleAttribute('data-docent-notif-open', true);
+}, true);
+document.addEventListener('iron-overlay-closed', ({ target }) => {
+  if (target !== notifications) return;
+  notifications = undefined;
+  document.documentElement.toggleAttribute('data-docent-notif-open', false);
+}, true);
+
 // Never mutate <html dark>: when YouTube's appearance is "Use device theme", its router compares
 // documentElement.hasAttribute('dark') to prefers-color-scheme on every navigation and forces a
 // ?themeRefresh=1 hard reload if they disagree. Put dark/light on <body> instead (YouTube's
@@ -480,7 +493,10 @@ const syncSettings = (instant = false) => {
     const overlay = group.querySelector('.docent-segments-active');
     const active = [...group.querySelectorAll('button')].find(button => button.ariaPressed === 'true');
     const width = overlay?.offsetWidth;
-    if (!overlay || !active || !(width > 0)) return;
+    if (!overlay || !active || !(width > 0)) {
+      group.toggleAttribute('data-sliding', false);
+      return;
+    }
     const left = Math.max(0, active.offsetLeft - 3);
     const right = Math.max(0, width - (left + active.offsetWidth));
     if (instant) group.toggleAttribute('data-still', true);
@@ -489,6 +505,11 @@ const syncSettings = (instant = false) => {
     if (instant) requestAnimationFrame(() => group.toggleAttribute('data-still', false));
   });
 };
+// Keep open popovers and measured segmented pills aligned when the viewport resizes.
+addEventListener('resize', () => {
+  showTopics(false);
+  if ($('#docent-settings')?.open) syncSettings(true);
+});
 
 // Home keeps YouTube's first four categories beside the title. The rest open from More.
 const chipsOf = header => [...header.querySelectorAll('#chips > yt-chip-cloud-chip-renderer, .ytChipBarViewModelChipWrapper')];
@@ -498,7 +519,7 @@ const showTopics = (open, event) => {
   if (!menu || menu.hasAttribute('data-open') === open) return;
   if (open) {
     menu.replaceChildren(...chipsOf(menu.closest('#header')).filter(chip => 'docentExtra' in chip.dataset).map(chip => {
-      const button = el('button', { type: 'button', className: 'docent-menu-item', textContent: chip.textContent.trim(), onclick() {
+      const button = el('button', { type: 'button', className: 'docent-menu-item', title: chip.textContent.trim(), textContent: chip.textContent.trim(), onclick() {
         showTopics(false);
         (chip.querySelector('button, a') ?? chip).click();
       } });
@@ -506,7 +527,7 @@ const showTopics = (open, event) => {
       return button;
     }));
     const rect = $('#docent-more-button')?.getBoundingClientRect?.();
-    menu.toggleAttribute('data-flip', Boolean(rect && rect.right < 188));
+    menu.toggleAttribute('data-flip', Boolean(rect && rect.right < 212));
   }
   menu.toggleAttribute('data-docent-still', Boolean(event && !event.detail) || (open && !event?.detail));
   menu.toggleAttribute('data-open', open);
@@ -921,6 +942,8 @@ const tab = ([, path, id], current, label) => appLink(path, browse(id), { textCo
 const ensureShell = (page, inLibrary, signedOut) => {
   const masthead = $('ytd-masthead');
   if (!masthead || !document.body) return;
+  // YouTube's app builds its row inside the masthead some time after the page's HTML arrives.
+  const row = $('ytd-masthead > #container') ?? masthead;
   let header = $('#docent-header');
   if (!header?.isConnected || shellSignedOut !== signedOut) {
     shellSignedOut = signedOut;
@@ -956,15 +979,17 @@ const ensureShell = (page, inLibrary, signedOut) => {
     menu.addEventListener('focusout', onMenuFocusOut);
     account.addEventListener('focusout', onMenuFocusOut);
     header = el('div', { id: 'docent-header' },
-      appLink('/', browse(HOME[2]), { id: 'docent-logo', title: 'YouTube home', ariaLabel: 'YouTube home' }, logo()),
-      el('nav', { id: 'docent-nav', ariaLabel: 'Main' },
-        tab(HOME, page === '/', 'Home'),
-        tab(FOLLOWING, [FOLLOWING[1], CHANNELS[1]].includes(page), 'Following'),
-        tab(LIBRARY[0], inLibrary, 'Library')),
+      el('div', { className: 'docent-lead' },
+        appLink('/', browse(HOME[2]), { id: 'docent-logo', title: 'YouTube home', ariaLabel: 'YouTube home' }, logo()),
+        el('nav', { id: 'docent-nav', ariaLabel: 'Main' },
+          tab(HOME, page === '/', 'Home'),
+          tab(FOLLOWING, [FOLLOWING[1], CHANNELS[1]].includes(page), 'Following'),
+          tab(LIBRARY[0], inLibrary, 'Library'))),
       ...signedOut ? [el('a', { id: 'docent-sign-in', className: 'docent-sign-in', textContent: 'Sign in', href: SIGN_IN })] : [],
       account, menu);
-    masthead.append(header);
+    row.append(header);
   } else {
+    if (header.parentNode !== row) row.append(header);
     const active = [page === '/', [FOLLOWING[1], CHANNELS[1]].includes(page), inLibrary];
     const navLinks = $('#docent-nav', header)?.children;
     if (navLinks) for (let i = 0; i < active.length; i++) {
@@ -1025,7 +1050,7 @@ function build(tries) {
     endedTimer = undefined;
     feedObserver.disconnect();
     document.querySelectorAll('[data-docent-node]').forEach(node => node.remove());
-    for (const name of ['docent', 'docent-watch', 'docent-gate', 'docent-empty', 'docent-channels', 'docent-paused', 'docent-blocked', 'docent-comments', 'docent-to-watch']) {
+    for (const name of ['docent', 'docent-watch', 'docent-gate', 'docent-empty', 'docent-channels', 'docent-paused', 'docent-blocked', 'docent-comments', 'docent-to-watch', 'docent-notif-open']) {
       root.toggleAttribute(`data-${name}`, false);
     }
     delete root.dataset.docentPanel;
@@ -1319,6 +1344,7 @@ function build(tries) {
     event.stopPropagation();
     for (const button of Object.values(tabs)) set(button, 'tabIndex', button === next ? 0 : -1);
     next.focus({ preventScroll: true });
+    reveal(next);
   } }, ...Object.values(tabs));
   tabList.setAttribute('role', 'tablist');
   const tabBar = el('div', { id: 'docent-tabs' },
@@ -1339,9 +1365,22 @@ function build(tries) {
   const autoplay = el('div', { id: 'docent-autoplay' }, el('span', { id: 'docent-autoplay-label', textContent: 'Play the next one automatically' }), autoplaySwitch);
   // Writes only what changed: the observer below runs this, and every write would run it again.
   const set = (node, key, value) => { if (node[key] !== value) node[key] = value; };
+  // The box that holds the panels: beside the video in two columns, under it in one. YouTube moves them between the two.
+  const panelBox = () => surface('related')?.closest?.('#secondary-inner, #below');
+  // Brings a tab into the row's view, without scrolling the page to it.
+  const reveal = button => {
+    const row = tabList.getBoundingClientRect?.(), box = button?.getBoundingClientRect?.();
+    if (!row?.width || !box?.width) return false;
+    const past = Math.min(0, box.left - row.left - 4) || Math.max(0, box.right - row.right + 4);
+    if (past) tabList.scrollBy({ left: past, behavior: scrollBehavior() });
+    return true;
+  };
+  let revealed;
   const syncTabs = () => {
-    if (panels && panels.previousSibling !== tabBar) panels.before(tabBar);
     const related = surface('related');
+    if (panels) {
+      if (panels.previousSibling !== tabBar) panels.before(tabBar);
+    } else if (panelBox() && tabBar.parentNode !== panelBox()) panelBox().prepend(tabBar);
     if (related && !related.contains(autoplay)) related.prepend(autoplay);
     set(autoplay, 'hidden', !nativeAutoplay());
     set(autoplaySwitch, 'ariaChecked', String(nativeAutoplay()?.getAttribute('aria-checked') === 'true'));
@@ -1362,10 +1401,21 @@ function build(tries) {
       set(button, 'ariaSelected', String(name === selected));
       set(button, 'tabIndex', button === tabbable ? 0 : -1);
     }
+    // Once for each choice, window width and set of tabs, so the viewer can scroll the row meanwhile.
+    const row = selected && [selected, globalThis.innerWidth, ...visibleTabs.map(button => button.id)].join();
+    if (row && row !== revealed && reveal(tabs[selected])) revealed = row;
     const actions = $('ytd-watch-metadata #actions', watch);
     if (actions && actions.firstElementChild !== reopen) actions.prepend(reopen);
     set(reopen, 'hidden', root.dataset.docentPanel !== 'closed');
-    if (!reopen.hidden) set(reopenLabel, 'textContent', tabs[reopenTab()].textContent);
+    if (!reopen.hidden) {
+      const label = tabs[reopenTab()].textContent, before = reopenLabel.textContent;
+      set(reopenLabel, 'textContent', label);
+      // In a narrow window the button is its icon alone.
+      set(reopen, 'title', `Open ${label}`);
+      set(reopen, 'ariaLabel', `Open ${label}`);
+      // YouTube fits its buttons into the room this one leaves, and measures that only on a resize.
+      if (before && before !== label) scheduleResize();
+    }
     watch.querySelectorAll('ytd-watch-metadata yt-carousel-item-view-model').forEach(card =>
       card.toggleAttribute('data-docent-chat-entry', Boolean(data && card.data?.teaserType === 'WATCH_UI_TEASER_TYPE_LIVE_CHAT')));
   };
@@ -1547,7 +1597,12 @@ document.addEventListener('yt-navigate-error', () => {
   document.documentElement.toggleAttribute('data-docent-to-watch', false);
   setup();
 });
-document.addEventListener('yt-navigate-finish', () => setup());
+document.addEventListener('yt-navigate-finish', () => {
+  if (document.documentElement.hasAttribute('data-docent') && $('ytd-masthead')?.hasAttribute?.('show-input')) {
+    $('ytd-masthead #back-button')?.click?.();
+  }
+  setup();
+});
 document.addEventListener('DOMContentLoaded', () => setup());
 themeObserver.observe(document.documentElement, { attributeFilter: ['dark'] });
 
@@ -1559,7 +1614,10 @@ document.addEventListener('docent-settings', ({ detail: next }) => {
     document.documentElement.dataset.docentPanel = 'closed';
   }
   // docent.css shows YouTube's Dislike button for this attribute, so nothing needs rebuilding.
+  const disliked = document.documentElement.hasAttribute('data-docent-dislike');
   document.documentElement.toggleAttribute('data-docent-dislike', next.showDislike === true);
+  // The button takes room in YouTube's row, which is measured again only on a resize.
+  if (!changed && disliked !== (next.showDislike === true) && location.pathname === '/watch') scheduleResize();
   document.documentElement.toggleAttribute('data-docent-shorts', next.shorts === true);
   document.documentElement.dataset.docentMini = next.mini === 'slim' ? 'slim' : 'card';
   applyTheme();
@@ -1646,7 +1704,14 @@ addEventListener('keydown', event => {
     if ($('.docent-dialog[open]')) return;
     event.preventDefault();
     const search = $('yt-searchbox input.ytSearchboxComponentInput');
-    if (search === document.activeElement) search.blur();
-    else search?.focus();
+    // In a narrow window YouTube's search waits behind a button, and another leaves it.
+    const press = id => { const button = $(`ytd-masthead #${id}`); if (button?.checkVisibility()) button.click(); };
+    if (search === document.activeElement) {
+      search.blur();
+      press('back-button');
+    } else {
+      press('search-button-narrow');
+      search?.focus();
+    }
   }
 }, true);
