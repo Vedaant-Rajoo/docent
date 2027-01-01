@@ -1258,7 +1258,10 @@ async function check() {
   page.dispatchEvent(new CustomEvent('docent-settings', { detail: { enabled: true, autoScroll: false, panel: 'related' } }));
   assert.strictEqual(byId('docent-header'), shell, 'autoscroll settings must not rebuild the view');
   const showDislike = value => page.dispatchEvent(new CustomEvent('docent-settings', { detail: { enabled: true, autoScroll: false, panel: 'related', showDislike: value } }));
+  const beforeDislike = resized;
   showDislike(true);
+  frame();
+  assert.strictEqual(resized - beforeDislike, 1, 'YouTube fits its buttons again around Dislike');
   assert.strictEqual(attributes.has('data-docent-dislike'), true);
   assert.strictEqual(byId('docent-header'), shell, 'showing Dislike must not rebuild the view');
   showDislike('true');
@@ -1456,10 +1459,27 @@ async function check() {
   assert.deepStrictEqual([column(), pressed(), resized - measured], ['closed', [], 1], 'the player measures again');
   assert.strictEqual(page.activeElement, reopen());
   assert.strictEqual(reopen().children[1].textContent, 'Up next');
+  assert.strictEqual(reopen().ariaLabel, 'Open Up next', 'the button keeps its name when only its icon shows');
+  // YouTube measures its row again when the button beside it changes size.
+  measured = resized;
+  tab('related').textContent = 'A longer name';
+  mutate();
+  frame();
+  assert.deepStrictEqual([reopen().children[1].textContent, resized - measured], ['A longer name', 1]);
+  tab('related').textContent = 'Up next';
+  mutate();
+  frame();
+  // The chosen tab scrolls into its row once, and the row then belongs to the viewer.
+  const tabRow = byId('docent-tabs').children[0], tabScrolls = [];
+  tabRow.getBoundingClientRect = () => ({ left: 0, right: 300, width: 300 });
+  tabRow.scrollBy = ({ left }) => tabScrolls.push(left);
+  tab('related').getBoundingClientRect = () => ({ left: 290, right: 350, width: 60 });
   measured = resized;
   reopen().onclick();
   frame();
   assert.deepStrictEqual([column(), page.activeElement === tab('related'), resized - measured], ['related', true, 1]);
+  mutate();
+  assert.deepStrictEqual(tabScrolls, [54]);
   byId('docent-close').onclick();
   actions = page.createElement('div');
   Object.defineProperty(actions, 'firstElementChild', { get: () => actions.children[0] ?? null });
@@ -1651,6 +1671,13 @@ async function check() {
   await setImmediate();
   assert.strictEqual(inputs.enabled.checked, false);
   assert.strictEqual(inputs.preferences.disabled, true);
-  console.log('ok: subscriptions, keep watching, header tabs, account menu, mini player, settings dialog, toolbar toggle, settings and bridge, video tabs, native panels, opening, closing and reopening the column, live/replay chat, player bar, navigation, disable cleanup');
+  // Responsive CSS & HTML contract invariants (zero-dependency static checks).
+  const { runResponsiveChecks } = await import('./test/responsive/check_additions.mjs');
+  runResponsiveChecks({
+    css: fs.readFileSync(`${__dirname}/docent.css`, 'utf8'),
+    js: fs.readFileSync(`${__dirname}/docent.js`, 'utf8'),
+    settingsHtml: settingsPage,
+  });
+  console.log('ok: subscriptions, keep watching, header tabs, account menu, mini player, settings dialog, toolbar toggle, settings and bridge, video tabs, native panels, opening, closing and reopening the column, live/replay chat, player bar, navigation, disable cleanup, responsive contracts');
 }
 check();

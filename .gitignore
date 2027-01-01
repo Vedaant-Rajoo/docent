@@ -10,3 +10,5 @@
 node_modules/
 .chrome/
 .dev-profile/
+test/responsive/failures/
+test/responsive/snapshots/
